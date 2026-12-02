@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+*.mcap
+*.db3
+diag_log_*.csv
+logs/
