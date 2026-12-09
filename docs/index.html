@@ -19,11 +19,15 @@
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
 a { color: var(--actual); }
 :focus-visible { outline: 2px solid var(--actual); outline-offset: 2px; }
-.wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+#how figure { max-width: 960px; }
 
 .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--line);
   background-image: linear-gradient(var(--grid-2) 1px, transparent 1px), linear-gradient(90deg, var(--grid-2) 1px, transparent 1px);
   background-size: 24px 24px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+.shot { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 22px 48px -28px rgba(20, 36, 58, .55); }
+.shot img { display: block; width: 100%; height: auto; }
 .hero h1 { font-size: 44px; line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 16px; font-weight: 750; max-width: 18ch; }
 .hero p { font-size: 19px; color: var(--ink-2); margin: 0 0 28px; max-width: 46ch; }
 .btn { display: inline-block; padding: 12px 20px; border-radius: 9px; text-decoration: none; font-weight: 650;
@@ -35,7 +39,9 @@ section p { color: var(--ink-2); margin: 0 0 22px; max-width: 70ch; }
 figure { margin: 0; }
 figure img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
 figcaption { font-size: 14px; color: var(--ink-3); margin: 8px 2px 0; }
-.two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-bottom: 72px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; padding-bottom: 72px; }
+@media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 @media (max-width: 760px) { .hero h1 { font-size: 34px; } }
 </style>
 </head>
@@ -43,9 +49,12 @@ figcaption { font-size: 14px; color: var(--ink-3); margin: 8px 2px 0; }
 
 <header class="hero">
   <div class="wrap">
-    <h1>One controller file, from simulation to a real Crazyflie.</h1>
-    <p>Write your controller in Python and fly it on a demo drone, in the simulator, then on the real drone, without changing a line.</p>
-    <a class="btn" href="try/">Try it in your browser</a>
+    <div>
+      <h1>One controller file, from simulation to a real Crazyflie.</h1>
+      <p>Write your controller in Python and fly it on a demo drone, in the simulator, then on the real drone, without changing a line.</p>
+      <a class="btn" href="try/">Try it in your browser</a>
+    </div>
+    <figure class="shot"><img src="img/hero_flight.jpg" alt="A Crazyflie in the 3D view flying a figure eight: its trail in light blue, the planned path dashed, over a checkered floor." width="1332" height="746"></figure>
   </div>
 </header>
 

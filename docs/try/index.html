@@ -287,7 +287,7 @@ function fitCanvas(c) {
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
 }
-// ys (the drone) is drawn up to index upto, like a live plot; rs (the target) is planned, so all of it.
+// Both lines are drawn up to index upto, like a live plot; the axes already fit the whole flight.
 function strip(c, ts, ys, rs, upto = ys.length - 1) {
   const [g, w, h] = fitCanvas(c); g.clearRect(0, 0, w, h);
   const all = ys.concat(rs).filter(v => isFinite(v));
@@ -303,7 +303,7 @@ function strip(c, ts, ys, rs, upto = ys.length - 1) {
     vals.forEach((v, i) => { const x = X(ts[i]), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.stroke(); g.setLineDash([]);
   };
-  line(rs, css('--target'), [5, 4]); line(ys.slice(0, upto + 1), css('--actual'));
+  line(rs.slice(0, upto + 1), css('--target'), [5, 4]); line(ys.slice(0, upto + 1), css('--actual'));
   if (ts.length && upto < ts.length - 1) {                 // where the replay is now
     g.strokeStyle = css('--ink-3'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(ts[upto]), 4); g.lineTo(X(ts[upto]), h - 10); g.stroke();
   }
