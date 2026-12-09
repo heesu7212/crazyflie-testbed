@@ -30,8 +30,10 @@ a { color: var(--actual); }
 .shot img { display: block; width: 100%; height: auto; }
 .hero h1 { font-size: 44px; line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 16px; font-weight: 750; max-width: 18ch; }
 .hero p { font-size: 19px; color: var(--ink-2); margin: 0 0 28px; max-width: 46ch; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn { display: inline-block; padding: 12px 20px; border-radius: 9px; text-decoration: none; font-weight: 650;
-  background: var(--actual); color: #fff; }
+  background: var(--actual); color: #fff; border: 1.5px solid var(--actual); }
+.btn.alt { background: transparent; color: var(--ink); border-color: var(--ink); }
 
 section { padding: 56px 0 0; }
 section h2 { font-size: 26px; letter-spacing: -0.015em; margin: 0 0 8px; }
@@ -52,7 +54,10 @@ figcaption { font-size: 14px; color: var(--ink-3); margin: 8px 2px 0; }
     <div>
       <h1>One controller file, from simulation to a real Crazyflie.</h1>
       <p>Write your controller in Python and fly it on a demo drone, in the simulator, then on the real drone, without changing a line.</p>
-      <a class="btn" href="try/">Try it in your browser</a>
+      <div class="cta">
+        <a class="btn" href="try/">Try it in your browser</a>
+        <a class="btn alt" href="real/">Try it on the real drone</a>
+      </div>
     </div>
     <figure class="shot"><img src="img/hero_flight.jpg" alt="A Crazyflie in the 3D view flying a figure eight: its trail in light blue, the planned path dashed, over a checkered floor." width="1332" height="746"></figure>
   </div>

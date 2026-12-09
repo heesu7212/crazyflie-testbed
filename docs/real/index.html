@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try it on the real drone · Crazyflie testbed</title>
+<meta name="description" content="How to fly your controller on the real Crazyflie in the lab, step by step.">
+<style>
+:root {
+  --paper: #EDF1F4; --panel: #F8FAFB; --ink: #14243A; --ink-2: #4A5A6E; --ink-3: #7B8898;
+  --line: #C3CED7; --actual: #1F5FD1; --stop: #D21F3C; --warn-bg: #FFF6E5; --warn-line: #E5C17A;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0F1A26; --panel: #15222F; --ink: #E3EAF1; --ink-2: #A9B6C4; --ink-3: #7D8B9A;
+    --line: #2B3B4C; --actual: #6EA2FF; --stop: #F0384F; --warn-bg: #2A2414; --warn-line: #6B5A2E; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
+a { color: var(--actual); }
+:focus-visible { outline: 2px solid var(--actual); outline-offset: 2px; }
+nav { border-bottom: 1px solid var(--line); }
+nav .in { display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 20px; font-size: 14px; }
+nav .home { font-weight: 650; color: var(--ink); text-decoration: none; margin-right: auto; }
+nav a { color: var(--ink-2); text-decoration: none; }
+
+main { max-width: 820px; margin: 0 auto; padding: 48px 24px 80px; }
+h1 { font-size: 38px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 14px; }
+.lead { font-size: 18px; color: var(--ink-2); margin: 0 0 24px; }
+h2 { font-size: 22px; letter-spacing: -0.01em; margin: 44px 0 10px; }
+p, li { color: var(--ink-2); }
+strong, b { color: var(--ink); }
+code { font-family: var(--mono); font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+pre { font-family: var(--mono); font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.5; margin: 10px 0 4px; color: var(--ink); }
+.note { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 12px 16px; margin: 0 0 8px; }
+.note p { margin: 0; color: var(--ink); }
+
+ul.need { padding-left: 20px; margin: 8px 0 0; }
+ul.need li { margin: 4px 0; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 16px 0 0; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 26px 52px; border-left: 2px solid var(--line); margin-left: 15px; }
+ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: -16px; top: -2px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--ink); color: var(--paper); font: 700 14px/30px var(--sans); text-align: center; }
+ol.steps h3 { margin: 0 0 4px; font-size: 17px; color: var(--ink); }
+ol.steps p { margin: 4px 0; }
+ol.steps ul { margin: 6px 0; padding-left: 20px; }
+ol.steps li li { margin: 3px 0; }
+.stop { color: var(--stop); font-weight: 650; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink); font-weight: 650; width: 38%; }
+td { color: var(--ink-2); }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+@media (max-width: 600px) { h1 { font-size: 30px; } th { width: auto; } }
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <a class="home" href="../">Crazyflie testbed</a>
+  <a href="../try/">Try it in your browser</a>
+  <a href="../#how">How it works</a>
+</div></nav>
+
+<main>
+  <h1>Try it on the real drone</h1>
+  <p class="lead">The real Crazyflie flies from the lab computer, not from this website: the radio, Crazyswarm2 and the drone are all in the lab, and a supervisor has to be there. You bring the same controller file you tested in the browser.</p>
+
+  <div class="note"><p><b>Status.</b> Flying through the console has been tested on the demo drone only. The simulator and real-drone steps below have not been flown end to end yet, so the first real flights are done together with Hee Su or the lab supervisor. Position comes from the drone's Flow deck; motion capture is not connected yet.</p></div>
+
+  <h2>What you need</h2>
+  <ul class="need">
+    <li>Your controller file, tested in the browser (<a href="../try/">Try it in your browser</a> → <b>Download</b>).</li>
+    <li>The lab computer (Windows with WSL2). ROS 2, Crazyswarm2, this testbed and Chris's framework are already installed on it.</li>
+    <li>The Crazyflie 2.1 Brushless (<code>cf231</code>) with its Flow deck, a charged battery, and the Crazyradio 2.0.</li>
+    <li>The lab supervisor in the room.</li>
+  </ul>
+
+  <h2>Steps</h2>
+  <ol class="steps">
+    <li>
+      <h3>Finish your controller in the browser</h3>
+      <p>It should complete the demo flight with the path you want to fly. Press <b>Download</b> on both the Controller and the Path tab if you wrote your own path, and copy the files to the lab computer.</p>
+    </li>
+    <li>
+      <h3>Plug in the Crazyradio and give it to WSL</h3>
+      <p>In Windows PowerShell (as administrator), find the radio's bus ID and attach it:</p>
+<pre>usbipd list
+usbipd attach --wsl --busid &lt;BUSID&gt;</pre>
+      <p>Do this again every time the radio is unplugged or the computer restarts.</p>
+    </li>
+    <li>
+      <h3>Start the console</h3>
+      <p>In the WSL terminal:</p>
+<pre>cd ~/crazyflie-testbed
+python3 -m testbed_console</pre>
+      <p>It opens <code>http://localhost:8080</code> in the browser.</p>
+    </li>
+    <li>
+      <h3>Load your files</h3>
+      <p>Next to <b>Controller</b>, press <b>Edit</b> → <b>Load a .py file…</b> → pick your file → <b>Save and check</b>. Wait for <i>Controller OK</i>. For your own path, do the same next to <b>Path</b>.</p>
+    </li>
+    <li>
+      <h3>Fly it in the simulator first</h3>
+      <p>Pick <b>Simulator</b> → <b>Start Crazyswarm2</b>. Open <b>Log</b> and wait for <code>Logging to /odom</code>. Then <b>Connect</b>, choose your controller and path, and <b>Fly</b>. This runs the drone's real firmware code with MuJoCo physics. When it completes, press <b>Disconnect</b> and <b>Stop</b>.</p>
+    </li>
+    <li>
+      <h3>Get the drone ready</h3>
+      <ul>
+        <li>Battery above 3.8 V at rest. Battery cable tucked away from the propellers.</li>
+        <li>Propellers on the right motors: <code>55-35R</code> and <code>55-35</code> each on one diagonal, ring side up.</li>
+        <li>Drone flat on the floor where it should take off, at least 1 m clear around it and nobody inside that area. Your path is measured from this spot.</li>
+        <li>The Flow deck measures position from the floor: use a floor with some texture and good light.</li>
+        <li>The supervisor is next to the keyboard and knows the <b>Esc</b> key.</li>
+      </ul>
+    </li>
+    <li>
+      <h3>Connect to the real drone</h3>
+      <p>Pick <b>Real drone</b> → <b>Start Crazyswarm2</b>. Wait for <code>Logging to /odom</code> in the <b>Log</b>, then <b>Connect</b>. The battery voltage appears next to the 3D view.</p>
+    </li>
+    <li>
+      <h3>Fly</h3>
+      <p>Start with <b>Hover</b>, then your own path. Press <b>Fly</b> and confirm. The drone arms, takes off to where your path starts, flies it, comes back and lands. The console checks the landing at the end.</p>
+      <ul>
+        <li><b>Land now</b> (top right): your controller stops and the drone's own controller lands it.</li>
+        <li><span class="stop">Emergency stop</span> or the <b>Esc</b> key: the motors turn off at once and the drone falls. Use it when the drone is about to hit something.</li>
+        <li>The flight also stops by itself if the drone goes more than 2 m from the takeoff spot, higher than 1.5 m, faster than 0.75 m/s sideways, tilts more than 26°, or the data stops arriving.</li>
+      </ul>
+    </li>
+    <li>
+      <h3>Look at the result, then shut down</h3>
+      <p><b>Past flights</b> shows a 3D replay, the tracking error and <code>flight.csv</code> for every flight. When you are done: <b>Disconnect</b>, <b>Stop</b> Crazyswarm2, unplug the battery.</p>
+    </li>
+  </ol>
+
+  <h2>If something goes wrong</h2>
+  <table>
+    <tr><th><code>Logging to /odom</code> never appears</th><td>The radio is not attached to WSL (step 2) or the drone is off. Stop Crazyswarm2, fix it, start again.</td></tr>
+    <tr><th>The drone does not arm, or the log shows <code>arming RPM check [FAIL]</code></th><td>Something touches a propeller (often the battery cable). Turn the drone off and on, then start Crazyswarm2 again.</td></tr>
+    <tr><th>After an emergency stop, a crash or a safety stop</th><td>Turn the drone off and on, then <b>Stop</b> and <b>Start Crazyswarm2</b> before the next flight.</td></tr>
+    <tr><th>It flew in the browser and the simulator but not on the real drone</th><td>Look at the flight in <b>Past flights</b> and bring <code>flight.csv</code> to Hee Su or Chris. Don't change the <code>SIGN_</code> constants without asking.</td></tr>
+  </table>
+</main>
+</body>
+</html>
