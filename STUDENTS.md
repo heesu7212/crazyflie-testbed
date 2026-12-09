@@ -9,7 +9,7 @@ every flight's data.
 
 ## 0. Try it in your browser first
 
-Open **https://heesu7212.github.io/crazyflie-testbed/try/**. Nothing to install: edit the
+Open the website and press **Try it in your browser**. Nothing to install: edit the
 template under *Controller*, pick or write a path under *Path*, press **Run**, and watch
 the flight in 3D with the x, y and height plots. It is the console's demo drone running in
 your browser. **Download** saves your file; bring it to the lab computer and open it with

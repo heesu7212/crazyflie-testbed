@@ -76,7 +76,7 @@ textarea { flex: 1; min-height: 0; resize: none; padding: 10px 12px; border: 1px
 <body>
 <nav><div class="in">
   <a class="home" href="../">Crazyflie testbed</a>
-  <a href="../#start">Run it in the lab</a>
+  <a href="../#how">How it works</a>
 </div></nav>
 
 <main>
@@ -224,11 +224,22 @@ try { live = createScene($('view3d'), { follow: false }); } catch (e) { $('view3
 function showResult(r) {
   R = r;
   const ok = r.status === 'completed';
+  $('result').classList.remove('err');
+  if (r.t.length > 1) { $('result').textContent = 'Flying'; $('errors').textContent = ''; $('notes').hidden = true; }
+  R.done = () => showVerdict(r);
+  if (r.t.length <= 1) showVerdict(r);
+  prepareReplay(r);
+}
+// The verdict appears when the replay reaches the end (or the slider is moved), like watching it live.
+function showVerdict(r) {
+  const ok = r.status === 'completed';
   $('result').textContent = ok ? 'Completed' : (r.status === 'refused' ? 'Not flown' : 'Failed');
   $('result').classList.toggle('err', !ok);
   $('errors').textContent = r.rms_m !== undefined ? `tracking error ${r.rms_m.toFixed(3)} m RMS, ${r.max_m.toFixed(3)} m worst` : '';
   const notes = [ok ? '' : r.message, ...(r.warnings || []).map(w => 'Note: ' + w)].filter(Boolean);
   $('notes').hidden = !notes.length; $('notes').textContent = notes.join(' ');
+}
+function prepareReplay(r) {
   const n = r.t.length;
   $('play').disabled = $('slider').disabled = n < 2;
   if (live && n === 0) {                 // nothing flew: clear the previous flight
@@ -239,8 +250,7 @@ function showResult(r) {
     live.setTargetPath(r.preview || []);
     live.frameAll((r.preview || []).concat(r.pos.length ? r.pos : [[0, 0, 0]]));
   }
-  at(n - 1); drawCharts();
-  if (n > 1) play();
+  if (n > 1) { $('slider').value = 0; at(0); play(); } else at(n - 1);
 }
 function at(i) {
   if (!R || !R.t.length) return;
@@ -252,8 +262,9 @@ function at(i) {
     live.setDrone(R.pos[i], R.rpy[i], R.thrust[i] > 0.05 && R.pos[i][2] > 0.005 ? 1 : 0); live.snap();
     live.setTarget(R.ref[i]);
   }
+  drawCharts(i);
 }
-$('slider').oninput = () => { playing = false; $('play').textContent = 'Play'; at(Math.round($('slider').value / 1000 * (R.t.length - 1))); };
+$('slider').oninput = () => { R && R.done && R.done(); playing = false; $('play').textContent = 'Play'; at(Math.round($('slider').value / 1000 * (R.t.length - 1))); };
 function play() {
   if (!R) return;
   playing = true; $('play').textContent = 'Pause';
@@ -264,7 +275,7 @@ function play() {
     const t = (performance.now() - t0) / 1000 * 2;
     while (i < R.t.length - 1 && R.t[i] < t) i++;
     at(i);
-    if (i < R.t.length - 1) requestAnimationFrame(tick); else { playing = false; $('play').textContent = 'Play'; }
+    if (i < R.t.length - 1) requestAnimationFrame(tick); else { playing = false; $('play').textContent = 'Play'; R.done && R.done(); }
   };
   requestAnimationFrame(tick);
 }
@@ -276,7 +287,8 @@ function fitCanvas(c) {
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
 }
-function strip(c, ts, ys, rs) {
+// ys (the drone) is drawn up to index upto, like a live plot; rs (the target) is planned, so all of it.
+function strip(c, ts, ys, rs, upto = ys.length - 1) {
   const [g, w, h] = fitCanvas(c); g.clearRect(0, 0, w, h);
   const all = ys.concat(rs).filter(v => isFinite(v));
   let lo = all.length ? Math.min(...all) : -0.5, hi = all.length ? Math.max(...all) : 0.5;
@@ -291,13 +303,18 @@ function strip(c, ts, ys, rs) {
     vals.forEach((v, i) => { const x = X(ts[i]), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.stroke(); g.setLineDash([]);
   };
-  line(rs, css('--target'), [5, 4]); line(ys, css('--actual'));
+  line(rs, css('--target'), [5, 4]); line(ys.slice(0, upto + 1), css('--actual'));
+  if (ts.length && upto < ts.length - 1) {                 // where the replay is now
+    g.strokeStyle = css('--ink-3'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(ts[upto]), 4); g.lineTo(X(ts[upto]), h - 10); g.stroke();
+  }
 }
-function drawCharts() {
+let shown = 0;                                              // replay index the charts show
+function drawCharts(i = shown) {
+  shown = i;
   const ts = R ? R.t : [];
-  ['cx', 'cy', 'cz'].forEach((id, k) => strip($(id), ts, R ? R.pos.map(p => p[k]) : [], R ? R.ref.map(p => p[k]) : []));
+  ['cx', 'cy', 'cz'].forEach((id, k) => strip($(id), ts, R ? R.pos.map(p => p[k]) : [], R ? R.ref.map(p => p[k]) : [], i));
 }
-new ResizeObserver(drawCharts).observe(document.querySelector('.plots'));
+new ResizeObserver(() => drawCharts()).observe(document.querySelector('.plots'));
 
 init().catch(e => status('Could not load the example files: ' + e.message, true));
 </script>
