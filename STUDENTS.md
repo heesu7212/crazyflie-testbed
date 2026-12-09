@@ -97,8 +97,8 @@ every flight.
 3. **Real drone:** only after the simulator works, and with the lab supervisor. See
    [docs/real_drone.md](docs/real_drone.md).
 
-While it flies, the console shows the drone in 3D (drag to rotate, scroll to zoom,
-**Top view** for a flat map) with its trail and target, plus live x, y and height plots.
+While it flies, the console shows the drone in 3D (drag to rotate, scroll to zoom) with its
+trail and the planned path, plus live x, y and height plots. The log is under **Log**.
 
 Every flight uses the same program (Chris's): your controller flies the whole thing, from
 takeoff through your path to landing, and the landing is checked at the end. If the drone
@@ -121,7 +121,7 @@ every control step. All files are in `runs/`.
 - *The drone drifts or tilts the wrong way:* check the four `SIGN_` constants in the
   template. They are the Crazyflie conventions measured on the real drone.
 - *It doesn't climb, or it shoots up:* the hover thrust is wrong for this backend. The
-  console fills in the right default for each one; change it under **More settings**.
+  console fills in the right default for each one; change it under **Settings**.
 - *My file isn't in the list:* it must be in `student_controllers/` and end in `.py`. Reload the page after adding a file by hand.
 - *Saving says "only from the computer running the console":* you opened the console from another computer (`--lan`). Save on the lab computer, or copy the file there.
   Names starting with `_` are hidden.

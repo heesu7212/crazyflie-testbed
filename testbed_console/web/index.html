@@ -31,8 +31,6 @@ header h1 { font-size: 16px; font-weight: 650; margin: 0 12px 0 0; letter-spacin
 .tabs button { background: none; border: 0; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .status { margin-left: auto; margin-right: 8px; display: flex; gap: 14px; align-items: center; color: var(--ink-2); flex-wrap: wrap; }
-#st-link b { color: var(--ink); font-weight: 600; }
-#st-link.bad { color: var(--stop); }
 
 main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; padding: 16px 20px 20px; }
 aside { display: flex; flex-direction: column; gap: 16px; }
@@ -87,7 +85,8 @@ dialog#editor::backdrop { background: rgba(10, 20, 32, .45); }
 .ed .foot .btn { flex: 0 0 auto; }
 .msg { font-size: 12px; margin: 8px 0 0; color: var(--ink-2); min-height: 1em; }
 .msg.err { color: var(--stop); }
-.safety { display: flex; gap: 10px; align-items: stretch; }
+.msg:empty, .hint:empty { display: none; }
+.safety { display: flex; gap: 10px; align-items: stretch; margin-left: auto; }
 .estop { background: var(--stop); color: var(--stop-ink); border: 0; border-radius: 10px; padding: 12px 22px; font-size: 17px; font-weight: 750; cursor: pointer; }
 .estop small { font-size: 12px; font-weight: 600; opacity: .85; margin-left: 6px; padding: 1px 6px; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; vertical-align: 2px; }
 .land { padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--ink); background: transparent; font-weight: 650; cursor: pointer; }
@@ -99,7 +98,9 @@ dialog#editor::backdrop { background: rgba(10, 20, 32, .45); }
 .fill .plot { flex: 1; position: relative; min-height: 72px; }
 .fill .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mapwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-.maphead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.maphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.maphead .bat { color: var(--ink-2); margin-left: auto; }
+.maphead .small { padding: 4px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); cursor: pointer; font-size: 13px; color: var(--ink-2); }
 .phase { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .phase.idle { color: var(--ink-3); font-weight: 600; }
 canvas { display: block; width: 100%; }
@@ -131,11 +132,13 @@ canvas { display: block; width: 100%; }
 .plots.fill { gap: 0; }.log { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .log summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
 .log[open] summary { margin-bottom: 6px; }
-#log { height: 150px; overflow: auto; font: 12px/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; margin: 0; }
+#log { height: 220px; margin-top: 6px !important; overflow: auto; font: 12px/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; margin: 0; }
 #log .e { color: var(--stop); } #log .r { color: var(--ok); }
 
 #flights { padding: 16px 20px 20px; display: none; }
-.tablewrap { overflow-x: auto; border-radius: 10px; }
+.tablewrap { overflow: auto; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.tablewrap .ftable { border: 0; border-radius: 0; }
+.ftable thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 .ftable { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .ftable th, .ftable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .ftable th { color: var(--ink-2); font-weight: 600; }
@@ -162,13 +165,8 @@ a { color: var(--actual); }
     <button role="tab" aria-selected="true" data-tab="fly">Fly</button>
     <button role="tab" aria-selected="false" data-tab="flights">Past flights</button>
   </nav>
-  <div class="status">
-    <span id="st-link">Not connected</span>
-    <span id="st-bat" class="num" hidden></span>
-    <span id="st-flight"></span>
-  </div>
   <div class="safety" role="group" aria-label="Safety">
-    <button class="land" id="land" disabled>Land now</button>
+    <button class="land" id="land" hidden>Land now</button>
     <button class="estop" id="estop">Emergency stop <small>Esc</small></button>
   </div>
 </header>
@@ -176,8 +174,7 @@ a { color: var(--actual); }
 <main id="fly">
   <aside>
     <section class="box">
-      <span class="lbl" id="l-where">Fly on</span>
-      <div class="seg" role="group" aria-labelledby="l-where">
+      <div class="seg" role="group" aria-label="Where to fly">
         <button data-backend="demo" aria-pressed="true">Demo</button>
         <button data-backend="sim" aria-pressed="false">Simulator</button>
         <button data-backend="cpp" aria-pressed="false">Real drone</button>
@@ -189,7 +186,6 @@ a { color: var(--actual); }
       </div>
       <label class="check" id="viewer-row" hidden><input type="checkbox" id="viewer"> Show the MuJoCo window</label>
       <div class="row"><button class="btn" id="connect">Connect</button></div>
-      <button class="linkbtn" id="demo-reset" hidden>Put the demo drone back on the ground</button>
       <p class="msg" id="link-msg" role="status"></p>
 
       <hr>
@@ -208,11 +204,13 @@ a { color: var(--actual); }
       <button class="btn primary fly" id="fly-btn" disabled>Fly</button>
       <p class="msg" id="fly-msg" role="status"></p>
       <details class="more">
-        <summary>More settings</summary>
+        <summary>Settings</summary>
         <label class="lbl" for="hover">Hover thrust (0 to 1)</label>
         <input type="number" id="hover" min="0.05" max="0.95" step="0.001">
         <div class="row"><button class="btn" id="check">Check controller without flying</button></div>
+        <div class="row"><button class="btn" id="demo-reset" hidden>Put the demo drone back on the ground</button></div>
       </details>
+      <details class="more" id="logbox"><summary>Log</summary><pre id="log"></pre></details>
     </section>
   </aside>
 
@@ -221,30 +219,20 @@ a { color: var(--actual); }
       <div class="mapwrap">
         <div class="maphead">
           <div class="phase idle" id="phase">On the ground</div>
-          <div class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></div>
-        </div>
-        <div class="viewbar">
-          <span class="seg2" role="group" aria-label="View"><button id="v3d" aria-pressed="true">3D</button><button id="vtop" aria-pressed="false">Top view</button></span>
-          <label><input type="checkbox" id="follow" checked> Follow drone</label>
-          <button class="small sp" id="resetview">Reset view</button>
+          <span class="bat num" id="bat" hidden></span>
+          <button class="small" id="resetview">Reset view</button>
         </div>
         <div class="view3d" id="view3d" aria-label="3D view of the drone. Drag to rotate, scroll to zoom."></div>
         <canvas id="map" aria-label="Top-down flight map" hidden></canvas>
       </div>
       <div class="plots">
-        <div class="nums">
-          <div><span>Height</span><b id="ro-z">–</b></div>
-          <div><span>Off target</span><b id="ro-err">–</b></div>
-          <div><span>Thrust</span><b id="ro-thr">–</b></div>
-        </div>
         <div class="fill">
-          <div class="chart"><div class="ch"><span>x (m)</span><span>last 20 s</span></div><div class="plot"><canvas id="cx"></canvas></div></div>
+          <div class="chart"><div class="ch"><span>x (m)</span><span class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></span></div><div class="plot"><canvas id="cx"></canvas></div></div>
           <div class="chart"><div class="ch"><span>y (m)</span></div><div class="plot"><canvas id="cy"></canvas></div></div>
           <div class="chart"><div class="ch"><span>z, height (m)</span></div><div class="plot"><canvas id="cz"></canvas></div></div>
         </div>
       </div>
     </div>
-    <details class="log" id="logbox"><summary>Log</summary><pre id="log"></pre></details>
   </div>
 </main>
 
@@ -255,16 +243,15 @@ a { color: var(--actual); }
   </table></div>
   <div class="detail" id="detail" hidden>
     <div class="mapwrap">
-      <div class="maphead"><div class="phase" id="d-title" style="font-size:17px"></div>
-        <div class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></div></div>
+      <div class="maphead"><div class="phase" id="d-title" style="font-size:17px"></div></div>
       <div class="stats" id="d-stats"></div>
       <div class="view3d" id="dview3d" aria-label="3D replay of the flight"></div>
       <div class="replay"><button class="small" id="rplay" style="padding:4px 12px;border:1px solid var(--line);border-radius:7px;background:var(--paper);cursor:pointer">Replay</button><input type="range" id="rslider" min="0" max="1000" value="1000" aria-label="Replay position"><span class="num" id="rtime">0.0 s</span></div>
       <canvas id="dmap" hidden></canvas>
-      <p class="hint"><a id="d-csv" href="#">Download flight.csv</a>. Log folder: <span class="num" id="d-dir"></span></p>
+      <p class="hint"><a id="d-csv" href="#">Download flight.csv</a></p>
     </div>
     <div class="plots fill">
-      <div class="chart"><div class="ch"><span>x (m)</span><span>whole flight</span></div><div class="plot"><canvas id="dx"></canvas></div></div>
+      <div class="chart"><div class="ch"><span>x (m)</span><span class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></span></div><div class="plot"><canvas id="dx"></canvas></div></div>
       <div class="chart"><div class="ch"><span>y (m)</span></div><div class="plot"><canvas id="dy"></canvas></div></div>
       <div class="chart"><div class="ch"><span>z, height (m)</span></div><div class="plot"><canvas id="dz"></canvas></div></div>
       <div class="chart"><div class="ch"><span>thrust (0 to 1)</span></div><div class="plot"><canvas id="dt"></canvas></div></div>
@@ -279,7 +266,7 @@ import { createScene } from '/app/scene3d.js';
 const $ = (id) => document.getElementById(id);
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const BACKEND_HINT = {
-  demo: 'A simple built-in model. No ROS needed.',
+  demo: '',
   sim: 'Real firmware code with MuJoCo physics. Start Crazyswarm2, then connect.',
   cpp: 'Clear the area, plug in the Crazyradio, start Crazyswarm2, then connect.',
 };
@@ -322,7 +309,7 @@ function localStorageSet(k, v) { try { localStorage.setItem('tb_' + k, v); } cat
 function pickBackend(b) {
   backendChoice = b; localStorageSet('backend', b);
   document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.backend === b));
-  $('be-hint').textContent = BACKEND_HINT[b];
+  $('be-hint').textContent = BACKEND_HINT[b]; $('be-hint').hidden = !BACKEND_HINT[b];
   $('cs2-row').hidden = b === 'demo';
   $('viewer-row').hidden = b !== 'sim';
   const def = opts.backends.find(x => x.id === b);
@@ -464,7 +451,7 @@ async function onPathChange() {
     const el = $('path-msg'); el.classList.remove('err'); el.textContent = '';
     const line = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; el.appendChild(sp); };
     if (preview.errors.length) preview.errors.forEach(e => line('e', e));
-    else { line('w', pathSummary(preview)); preview.warnings.forEach(w => line('w', 'Note: ' + w)); }
+    else preview.warnings.forEach(w => line('w', 'Note: ' + w));
     // Show the whole planned flight in the 3D view (the camera can still be moved by hand).
     if (live3d && preview.points.length && !(tele && tele.flying)) {
       const pts = plannedPath(false, tele && tele.state);
@@ -513,24 +500,19 @@ async function poll() {
     if (tele.state) { buf.push({ t: performance.now() / 1000, p: tele.state.pos, r: tele.ref || null, s: tele.state, c: tele.cmd || null }); }
     const tcut = performance.now() / 1000 - 20; while (buf.length && buf[0].t < tcut) buf.shift();
     render();
-  } catch (e) { $('st-link').textContent = 'Console not reachable'; $('st-link').classList.add('bad'); }
+  } catch (e) { $('phase').textContent = 'Console not reachable'; }
   setTimeout(poll, 100);
 }
 
 function render() {
   const t = tele, connected = !!t.backend, flying = !!t.flying;
-  const label = connected ? opts.backends.find(b => b.id === t.backend).label : 'Not connected';
-  $('st-link').classList.remove('bad');
-  $('st-link').innerHTML = connected ? `Connected to <b>${label}</b>` : 'Not connected';
-  if (t.battery_v) { $('st-bat').hidden = false; $('st-bat').textContent = t.battery_v.toFixed(2) + ' V'; } else $('st-bat').hidden = true;
   const cs = t.crazyswarm2 || {};
   $('cs2-start').disabled = cs.running; $('cs2-stop').disabled = !cs.running;
   $('cs2-start').textContent = cs.running ? 'Crazyswarm2 running' : 'Start Crazyswarm2';
   $('connect').textContent = connected ? 'Disconnect' : 'Connect'; $('connect').classList.toggle('primary', !connected); $('connect').disabled = flying;
-  $('fly-btn').disabled = !connected || flying; $('land').disabled = !connected;
+  $('fly-btn').disabled = !connected || flying; $('land').hidden = !connected;
   $('demo-reset').hidden = t.backend !== 'demo'; $('demo-reset').disabled = flying;
   const fl = t.flight || {};
-  $('st-flight').textContent = fl.status && fl.status !== 'idle' ? `Flight: ${fl.status}` : '';
   if (fl.status !== lastFlightStatus) {
     if (['completed', 'landed'].includes(fl.status)) setMsg($('fly-msg'), fl.message || 'Done.');
     if (['failed', 'aborted'].includes(fl.status)) setMsg($('fly-msg'), fl.message, true);
@@ -541,15 +523,14 @@ function render() {
   if (flying) { ph.textContent = prettyPhase(t.phase || 'Starting'); ph.classList.remove('idle'); }
   else { ph.classList.add('idle'); ph.textContent = !connected ? 'Not connected' : t.tumbled ? 'Drone tumbled' : (t.state && t.state.pos[2] > 0.05 ? 'In the air (built-in control)' : 'On the ground'); }
   const s = t.state;
+  const real = connected && opts.backends.find(b => b.id === t.backend).real;
+  $('bat').hidden = !(real && t.battery_v); if (real && t.battery_v) $('bat').textContent = 'Battery ' + t.battery_v.toFixed(2) + ' V';
   if (s) {
-    $('ro-z').textContent = s.pos[2].toFixed(2) + ' m';
-    $('ro-err').textContent = t.ref ? Math.hypot(s.pos[0] - t.ref[0], s.pos[1] - t.ref[1], s.pos[2] - t.ref[2]).toFixed(2) + ' m' : '–';
-    $('ro-thr').textContent = t.cmd ? t.cmd.thrust.toFixed(3) : '–';
   }
   if (view === 'top') drawMap($('map'), buf.map(b => b.p), plannedPath(flying, s), s, t.ref);
   if (live3d && s) {
     const spin = flying ? (t.cmd ? 1 : 0.3) : (s.pos[2] > 0.02 ? 1 : 0);
-    live3d.setFollow($('follow').checked && flying);     // on the ground the view stays on the planned path
+    live3d.setFollow(flying);     // on the ground the view stays on the planned path
     live3d.setDrone(s.pos, s.rpy_deg, spin);
     live3d.setTrail(buf.map(b => b.p)); live3d.setTargetPath(plannedPath(flying, s));
     live3d.setTarget(flying ? t.ref : null);
@@ -689,7 +670,6 @@ async function showRun(name) {
   const f = (v, u) => v === null || v === undefined ? '–' : v.toFixed(3) + u;
   $('d-stats').innerHTML = `<div><span>Result</span><b>${resultText({ status: m.status }).split(':')[0]}</b></div><div><span>Duration</span><b>${f(st.duration_s, ' s')}</b></div><div><span>Tracking error, RMS</span><b>${f(st.rms_error_m, ' m')}</b></div><div><span>Worst error</span><b>${f(st.max_error_m, ' m')}</b></div>` + (m.termination_reason ? `<div><span>Reason</span><b style="font-size:13px">${m.termination_reason}</b></div>` : '');
   $('d-csv').href = '/api/runs/' + encodeURIComponent(name) + '/flight.csv';
-  $('d-dir').textContent = name;
   const pos = S.elapsed_s.map((_, i) => [S.estimated_position_x_m[i], S.estimated_position_y_m[i], S.estimated_position_z_m[i]]).filter(p => p[0] !== null);
   const ref = S.elapsed_s.map((_, i) => [S.reference_position_x_m[i], S.reference_position_y_m[i], S.reference_position_z_m[i]]).filter(p => p[0] !== null);
   if (!replay3d) { try { replay3d = createScene($('dview3d'), { follow: false }); } catch (e) { $('dview3d').hidden = true; const dm = $('dmap'); dm.hidden = false; dm.style.aspectRatio = '1 / 1'; } }
@@ -710,17 +690,14 @@ function drawRunCharts(S) {
 window.addEventListener('resize', () => { if (selectedRun && $('flights').style.display === 'block') showRun(selectedRun); });
 
 // ---------- 3D ----------
-let live3d = null, replay3d = null, view = localStorageGet('view') || '3d';
-try { live3d = createScene($('view3d')); } catch (e) { console.warn('3D view unavailable', e); view = 'top'; $('v3d').disabled = true; }
+let live3d = null, replay3d = null, view = '3d';
+try { live3d = createScene($('view3d')); } catch (e) { console.warn('3D view unavailable', e); view = 'top'; }
+// The flat map is only a fallback for browsers without WebGL.
 function setView(v) {
-  view = v; localStorageSet('view', v);
-  $('v3d').setAttribute('aria-pressed', v === '3d'); $('vtop').setAttribute('aria-pressed', v === 'top');
-  $('view3d').hidden = v !== '3d'; $('map').hidden = v !== 'top';
-  $('follow').parentElement.hidden = v !== '3d'; $('resetview').hidden = v !== '3d';
+  view = v;
+  $('view3d').hidden = v !== '3d'; $('map').hidden = v !== 'top'; $('resetview').hidden = v !== '3d';
   if (live3d) live3d.setVisible(v === '3d');
 }
-$('v3d').onclick = () => setView('3d'); $('vtop').onclick = () => setView('top');
-$('follow').onchange = () => live3d && live3d.setFollow($('follow').checked);
 $('resetview').onclick = () => live3d && live3d.resetView();
 setView(view);
 init();
