@@ -54,7 +54,7 @@ Commands are body rates + total thrust on `cmd_vel_legacy`, with the firmware pa
 | [`framework_backend/`](framework_backend) | State provider + command adapter that connect Chris's framework to Crazyswarm2, and a script that flies his PID controller. |
 | [`demo/`](demo) | Self-contained demo controller: hover, step, circle; angle or rate mode; sim or real. Flight-bag analysis. |
 | [`tools/`](tools) | Motor diagnosis for the real drone (cflib). |
-| [`docs/`](docs) | Architecture and real-drone notes. |
+| [`docs/`](docs) | The website (GitHub Pages), architecture and real-drone notes. `docs/try/` is the in-browser demo (Pyodide); run `python3 tools/sync_web_demo.py` after changing `testbed_console/paths.py`, the template, the example paths or the 3D view. |
 
 ## Quick start (Ubuntu 22.04 / WSL2, ROS 2 Humble, Crazyswarm2 1.0.7 from apt)
 

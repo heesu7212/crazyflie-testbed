@@ -7,6 +7,17 @@ every flight's data.
 
 ![Console during a flight](docs/img/console_fly.png)
 
+## 0. Try it in your browser first
+
+Open **https://heesu7212.github.io/crazyflie-testbed/try/**. Nothing to install: edit the
+template under *Controller*, pick or write a path under *Path*, press **Run**, and watch
+the flight in 3D with the x, y and height plots. It is the console's demo drone running in
+your browser. **Download** saves your file; bring it to the lab computer and open it with
+**Edit** in the console (sections 1 to 4 below) for the simulator and the real drone.
+
+The browser version has the starter template but not Chris's PID (his code is not
+published). numpy and scipy work there if you import them.
+
 ## 1. Start the console
 
 ```bash

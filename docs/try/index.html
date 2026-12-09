@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try it in your browser · Crazyflie testbed</title>
+<meta name="description" content="Write a Crazyflie controller in Python and fly it on the demo drone, right in your browser.">
+<style>
+:root {
+  --paper: #EDF1F4; --panel: #F8FAFB; --ink: #14243A; --ink-2: #4A5A6E; --ink-3: #7B8898;
+  --grid-2: #DEE5EA; --line: #C3CED7; --actual: #1F5FD1; --target: #14243A; --stop: #D21F3C;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0F1A26; --panel: #15222F; --ink: #E3EAF1; --ink-2: #A9B6C4; --ink-3: #7D8B9A;
+    --grid-2: #1C2A38; --line: #2B3B4C; --actual: #6EA2FF; --target: #E3EAF1; --stop: #F0384F; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--sans); }
+button, select, textarea { font: inherit; color: inherit; }
+a { color: var(--actual); }
+:focus-visible { outline: 2px solid var(--actual); outline-offset: 2px; }
+
+nav { border-bottom: 1px solid var(--line); }
+nav .in { display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 20px; }
+nav .home { font-weight: 650; color: var(--ink); text-decoration: none; margin-right: auto; }
+nav a { color: var(--ink-2); text-decoration: none; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; height: calc(100vh - 53px); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+
+.ed { display: flex; flex-direction: column; padding: 12px; min-height: 0; }
+.edhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.tabs { display: flex; gap: 2px; }
+.tabs button { background: none; border: 0; padding: 6px 12px; border-radius: 6px; color: var(--ink-2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.edhead .sp { margin-left: auto; }
+.btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+textarea { flex: 1; min-height: 0; resize: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); font: 12.5px/1.5 var(--mono); tab-size: 4; white-space: pre; overflow: auto; }
+.runrow { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+#run { background: var(--actual); border: 0; color: #fff; font-weight: 650; padding: 10px 26px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+#run:disabled { opacity: .55; cursor: progress; }
+#status { color: var(--ink-2); }
+#status.err { color: var(--stop); }
+
+.out { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; min-width: 0; min-height: 0; }
+.view { padding: 12px; display: flex; flex-direction: column; min-height: 0; }
+.vhead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.vhead b { font-size: 18px; }
+.vhead b.err { color: var(--stop); }
+.vhead .num { color: var(--ink-2); font-family: var(--mono); font-size: 13px; }
+.vhead .btn { margin-left: auto; font-size: 13px; padding: 4px 10px; }
+#view3d { position: relative; flex: 1; min-height: 200px; border-radius: 8px; overflow: hidden; background: #0d1620; }
+#view3d canvas { width: 100% !important; height: 100% !important; }
+.replay { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.replay input { flex: 1; }
+.replay .num { font-family: var(--mono); color: var(--ink-2); min-width: 4.5em; text-align: right; }
+.notes { color: var(--ink-2); font-size: 13px; margin: 8px 0 0; }
+
+.plots { padding: 10px 12px; }
+.chart + .chart { border-top: 1px solid var(--grid-2); }
+.chart .ch { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); padding-top: 4px; }
+.chart canvas { display: block; width: 100%; height: 78px; }
+.legend { display: flex; gap: 12px; }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--actual); vertical-align: 3px; margin-right: 4px; }
+.legend i.t { border-top: 2px dashed var(--target); }
+
+@media (max-width: 900px), (max-height: 640px) { main { grid-template-columns: minmax(0, 1fr); height: auto; } textarea { min-height: 360px; } #view3d { flex: none; aspect-ratio: 4 / 3; } }
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <a class="home" href="../">Crazyflie testbed</a>
+  <a href="../#start">Run it in the lab</a>
+</div></nav>
+
+<main>
+  <section class="panel ed" aria-label="Code">
+    <div class="edhead">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="controller">Controller</button>
+        <button role="tab" aria-selected="false" data-tab="path">Path</button>
+      </div>
+      <select id="example" aria-label="Example path" hidden></select>
+      <span class="sp"></span>
+      <button class="btn" id="load">Open .py</button>
+      <button class="btn" id="download">Download</button>
+      <input type="file" id="file" accept=".py,text/x-python" hidden>
+    </div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python code"></textarea>
+    <div class="runrow">
+      <button id="run">Run</button>
+      <span id="status" role="status"></span>
+    </div>
+  </section>
+
+  <div class="out">
+    <section class="panel view" aria-label="Flight">
+      <div class="vhead"><b id="result">Press Run</b><span class="num" id="errors"></span><button class="btn" id="resetview">Reset view</button></div>
+      <div id="view3d" aria-label="3D view of the flight. Drag to rotate, scroll to zoom."></div>
+      <div class="replay"><button class="btn" id="play" disabled>Play</button><input type="range" id="slider" min="0" max="1000" value="0" aria-label="Flight time" disabled><span class="num" id="time">0.0 s</span></div>
+      <p class="notes" id="notes" hidden></p>
+    </section>
+    <section class="panel plots" aria-label="Position over time">
+      <div class="chart"><div class="ch"><span>x (m)</span><span class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></span></div><canvas id="cx"></canvas></div>
+      <div class="chart"><div class="ch"><span>y (m)</span></div><canvas id="cy"></canvas></div>
+      <div class="chart"><div class="ch"><span>z, height (m)</span></div><canvas id="cz"></canvas></div>
+    </section>
+  </div>
+</main>
+
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/"}}</script>
+<script type="module">
+import { createScene } from './app/scene3d.js';
+
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const store = { get(k) { try { return localStorage.getItem('try_' + k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem('try_' + k, v); } catch (e) {} } };
+// Pyodide comes from its CDN; ?pyodide=URL/ overrides it (used for offline testing).
+const PYODIDE = new URL(new URLSearchParams(location.search).get('pyodide') || 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/', location.href).href;
+
+// ---------- code: two files, Controller and Path ----------
+const files = { controller: { name: 'my_controller.py', code: '' }, path: { name: 'circle.py', code: '' } };
+let tab = 'controller';
+const text = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); };
+
+async function init() {
+  files.controller.code = store.get('controller') || await text('py/my_controller.py');
+  files.controller.name = store.get('controller_name') || 'my_controller.py';
+  const examples = (await text('py/paths/index.txt')).split('\n').filter(Boolean);
+  for (const name of examples) {
+    const first = (await text(`py/paths/${name}.py`)).match(/"""(.*?)[:.\n]/);
+    const o = document.createElement('option'); o.value = name; o.textContent = first ? first[1] : name; $('example').appendChild(o);
+  }
+  const custom = document.createElement('option'); custom.value = ''; custom.textContent = 'Your own'; $('example').appendChild(custom);
+  const savedPath = store.get('path'), ex = store.get('example') || 'circle';
+  if (savedPath) { files.path.code = savedPath; files.path.name = store.get('path_name') || 'my_path.py'; $('example').value = ''; }
+  else { $('example').value = examples.includes(ex) ? ex : 'circle'; files.path.code = await text(`py/paths/${$('example').value}.py`); files.path.name = $('example').value + '.py'; }
+  show('controller');
+}
+function show(t) {
+  files[tab].code = $('code').value || files[tab].code;
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $('code').value = files[t].code; $('code').scrollTop = 0;
+  $('example').hidden = t !== 'path';
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.tab));
+$('code').addEventListener('input', () => {
+  files[tab].code = $('code').value; store.set(tab, files[tab].code);
+  if (tab === 'path' && $('example').value) { $('example').value = ''; files.path.name = 'my_path.py'; store.set('path_name', files.path.name); }
+});
+$('code').addEventListener('keydown', (e) => {          // Tab indents with 4 spaces
+  if (e.key !== 'Tab') return;
+  e.preventDefault(); e.target.setRangeText('    ', e.target.selectionStart, e.target.selectionEnd, 'end');
+});
+$('example').onchange = async () => {
+  if (!$('example').value) return;
+  files.path.code = await text(`py/paths/${$('example').value}.py`); files.path.name = $('example').value + '.py';
+  $('code').value = files.path.code; store.set('path', ''); store.set('example', $('example').value);
+};
+$('load').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  files[tab].code = await f.text(); files[tab].name = f.name; $('code').value = files[tab].code;
+  store.set(tab, files[tab].code); store.set(tab + '_name', f.name);
+  if (tab === 'path') $('example').value = '';
+};
+$('download').onclick = () => {
+  files[tab].code = $('code').value;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([files[tab].code], { type: 'text/x-python' }));
+  a.download = files[tab].name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- running ----------
+let worker = null, ready = null, timer = null;
+function startWorker() {
+  worker = new Worker('worker.js');
+  ready = new Promise((resolve, reject) => {
+    worker.onmessage = (e) => e.data.type === 'ready' ? resolve() : reject(new Error(e.data.message));
+    worker.onerror = (e) => reject(new Error(e.message || 'Python failed to load'));
+  });
+  worker.postMessage({ type: 'boot', indexURL: PYODIDE });
+}
+function status(msg, err) { $('status').textContent = msg; $('status').classList.toggle('err', !!err); }
+
+$('run').onclick = async () => {
+  files[tab].code = $('code').value;
+  $('run').disabled = true;
+  try {
+    if (!worker) { status('Loading Python (the first time takes a few seconds)…'); startWorker(); }
+    await ready;
+    status('Flying…');
+    const result = await new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), 60000);
+      worker.onmessage = (e) => e.data.type === 'result' ? resolve(e.data.result) : reject(new Error(e.data.message));
+      worker.postMessage({ type: 'run', controller: files.controller.code, path: files.path.code });
+    });
+    clearTimeout(timer); status('');
+    showResult(result);
+  } catch (e) {
+    clearTimeout(timer);
+    if (e.message === 'timeout') {
+      worker.terminate(); worker = null;
+      status('Stopped: the flight took over 60 s to compute. Is there an endless loop in update()?', true);
+    } else {
+      worker && worker.terminate(); worker = null;
+      status('Could not run Python here: ' + e.message, true);
+    }
+  } finally { $('run').disabled = false; }
+};
+
+// ---------- result: 3D replay and charts ----------
+let live = null, R = null, playing = false;
+try { live = createScene($('view3d'), { follow: false }); } catch (e) { $('view3d').textContent = 'This browser cannot show 3D.'; }
+
+function showResult(r) {
+  R = r;
+  const ok = r.status === 'completed';
+  $('result').textContent = ok ? 'Completed' : (r.status === 'refused' ? 'Not flown' : 'Failed');
+  $('result').classList.toggle('err', !ok);
+  $('errors').textContent = r.rms_m !== undefined ? `tracking error ${r.rms_m.toFixed(3)} m RMS, ${r.max_m.toFixed(3)} m worst` : '';
+  const notes = [ok ? '' : r.message, ...(r.warnings || []).map(w => 'Note: ' + w)].filter(Boolean);
+  $('notes').hidden = !notes.length; $('notes').textContent = notes.join(' ');
+  const n = r.t.length;
+  $('play').disabled = $('slider').disabled = n < 2;
+  if (live && n === 0) {                 // nothing flew: clear the previous flight
+    live.setTrail([]); live.setTarget(null); live.setDrone([0, 0, 0], [0, 0, 0], 0); live.snap();
+    $('time').textContent = '0.0 s'; $('slider').value = 0;
+  }
+  if (live) {
+    live.setTargetPath(r.preview || []);
+    live.frameAll((r.preview || []).concat(r.pos.length ? r.pos : [[0, 0, 0]]));
+  }
+  at(n - 1); drawCharts();
+  if (n > 1) play();
+}
+function at(i) {
+  if (!R || !R.t.length) return;
+  i = Math.max(0, Math.min(R.t.length - 1, i));
+  $('slider').value = Math.round(i / Math.max(1, R.t.length - 1) * 1000);
+  $('time').textContent = R.t[i].toFixed(1) + ' s';
+  if (live) {
+    live.setTrail(R.pos.slice(0, i + 1));
+    live.setDrone(R.pos[i], R.rpy[i], R.thrust[i] > 0.05 && R.pos[i][2] > 0.005 ? 1 : 0); live.snap();
+    live.setTarget(R.ref[i]);
+  }
+}
+$('slider').oninput = () => { playing = false; $('play').textContent = 'Play'; at(Math.round($('slider').value / 1000 * (R.t.length - 1))); };
+function play() {
+  if (!R) return;
+  playing = true; $('play').textContent = 'Pause';
+  let i = +$('slider').value >= 1000 ? 0 : Math.round($('slider').value / 1000 * (R.t.length - 1));
+  const t0 = performance.now() - R.t[i] * 1000 / 2;            // 2x real time
+  const tick = () => {
+    if (!playing) return;
+    const t = (performance.now() - t0) / 1000 * 2;
+    while (i < R.t.length - 1 && R.t[i] < t) i++;
+    at(i);
+    if (i < R.t.length - 1) requestAnimationFrame(tick); else { playing = false; $('play').textContent = 'Play'; }
+  };
+  requestAnimationFrame(tick);
+}
+$('play').onclick = () => { if (playing) { playing = false; $('play').textContent = 'Play'; } else play(); };
+$('resetview').onclick = () => { if (live && R) live.frameAll((R.preview || []).concat(R.pos)); else if (live) live.resetView(); };
+
+function fitCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function strip(c, ts, ys, rs) {
+  const [g, w, h] = fitCanvas(c); g.clearRect(0, 0, w, h);
+  const all = ys.concat(rs).filter(v => isFinite(v));
+  let lo = all.length ? Math.min(...all) : -0.5, hi = all.length ? Math.max(...all) : 0.5;
+  if (hi - lo < 0.2) { const m = (hi + lo) / 2; lo = m - 0.1; hi = m + 0.1; }
+  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const t1 = ts.length ? ts[ts.length - 1] : 20;
+  const X = (t) => 34 + t / Math.max(1e-6, t1) * (w - 40), Y = (v) => h - 12 - (v - lo) / (hi - lo) * (h - 18);
+  g.strokeStyle = css('--grid-2'); g.fillStyle = css('--ink-3'); g.font = '10px ' + css('--mono'); g.lineWidth = 1;
+  for (const v of [lo + pad, (lo + hi) / 2, hi - pad]) { g.beginPath(); g.moveTo(34, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.fillText(v.toFixed(2), 0, Y(v) + 3); }
+  const line = (vals, color, dash) => {
+    g.setLineDash(dash || []); g.strokeStyle = color; g.lineWidth = dash ? 1.3 : 1.8; g.beginPath();
+    vals.forEach((v, i) => { const x = X(ts[i]), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke(); g.setLineDash([]);
+  };
+  line(rs, css('--target'), [5, 4]); line(ys, css('--actual'));
+}
+function drawCharts() {
+  const ts = R ? R.t : [];
+  ['cx', 'cy', 'cz'].forEach((id, k) => strip($(id), ts, R ? R.pos.map(p => p[k]) : [], R ? R.ref.map(p => p[k]) : []));
+}
+new ResizeObserver(drawCharts).observe(document.querySelector('.plots'));
+
+init().catch(e => status('Could not load the example files: ' + e.message, true));
+</script>
+</body>
+</html>

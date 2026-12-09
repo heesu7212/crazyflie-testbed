@@ -50,10 +50,11 @@ nav.top a:hover { color: var(--ink); }
 section { padding: 56px 0 8px; }
 section h2 { font-size: 28px; letter-spacing: -0.015em; margin: 0 0 8px; }
 section > .wrap > p.sub { color: var(--ink-2); margin: 0 0 24px; max-width: 70ch; }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
 .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: relative; }
 .step::before { counter-increment: s; content: counter(s); position: absolute; top: 14px; right: 16px; font: 600 13px var(--mono); color: var(--ink-3); }
 .step h3 { margin: 0 0 6px; font-size: 16px; }
+.step h3 a { color: var(--actual); }
 .step p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .step .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); margin-top: 10px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -87,6 +88,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40
 <nav class="top" aria-label="Site">
   <div class="wrap">
     <b>Crazyflie testbed</b>
+    <a href="try/">Try it</a>
     <a href="#start">Get started</a>
     <a href="#controller">Write a controller</a>
     <a href="#safety">Safety</a>
@@ -111,7 +113,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40
         </svg>
       </div>
       <div class="cta">
-        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn primary" href="try/">Try it in your browser</a>
         <a class="btn" href="https://github.com/heesu7212/crazyflie-testbed">View the code</a>
       </div>
     </div>
@@ -124,16 +126,15 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40
 <section id="start">
   <div class="wrap">
     <h2>Get started</h2>
-    <p class="sub">The console is a small web app that runs on the lab computer next to the drone. You open it in your browser.</p>
+    <p class="sub">Start in your browser with nothing to install. When your controller flies well there, bring the same file to the lab computer for the simulator and the real drone.</p>
     <div class="steps">
-      <div class="step"><h3>Write your controller</h3><p>Press Edit in the console and start from the commented template, or load your own .py file.</p></div>
-      <div class="step"><h3>Fly the demo drone</h3><p>A simple built-in model that runs anywhere. Catch bugs here.</p><span class="tag">no ROS needed</span></div>
-      <div class="step"><h3>Fly the simulator</h3><p>The Crazyflie's real firmware code with MuJoCo physics, through Crazyswarm2.</p><span class="tag">ROS 2 + Crazyswarm2</span></div>
+      <div class="step"><h3><a href="try/">Write and test it in your browser</a></h3><p>Edit the template, pick or write a path, press Run, and watch the flight in 3D. Download your file when it works.</p><span class="tag">nothing to install</span></div>
+      <div class="step"><h3>Fly the simulator</h3><p>On the lab computer: the Crazyflie's real firmware code with MuJoCo physics, through Crazyswarm2.</p><span class="tag">ROS 2 + Crazyswarm2</span></div>
       <div class="step"><h3>Fly the real drone</h3><p>Same file, one setting changed. Only with the lab supervisor.</p><span class="tag">lab only</span></div>
     </div>
+    <p class="sub" style="margin:22px 0 0">On the lab computer, start the console and open your file with Edit:</p>
 <pre><code>git clone https://github.com/heesu7212/crazyflie-testbed
 cd crazyflie-testbed
-cp student_controllers/my_controller.py student_controllers/your_name.py
 python3 -m testbed_console          # opens http://localhost:8080</code></pre>
     <p class="sub">The console needs Chris's <a href="https://github.com/Kl51Chris/drone-control-framework">drone-control-framework</a> in <code>~/drone-control-framework</code> (or pass <code>--framework PATH</code>). Setup for the simulator and the real drone is in the <a href="https://github.com/heesu7212/crazyflie-testbed#readme">repository README</a>.</p>
   </div>
