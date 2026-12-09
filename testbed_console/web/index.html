@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crazyflie testbed console</title>
+<style>
+:root {
+  --paper: #EDF1F4; --panel: #F8FAFB; --ink: #14243A; --ink-2: #4A5A6E; --ink-3: #7B8898;
+  --grid: #CCD7DF; --grid-2: #DEE5EA; --line: #C3CED7;
+  --actual: #1F5FD1; --target: #14243A; --ok: #1E7F5C; --warn: #B7791F; --stop: #D21F3C; --stop-ink: #FFFFFF;
+  --focus: #1F5FD1;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0F1A26; --panel: #15222F; --ink: #E3EAF1; --ink-2: #A9B6C4; --ink-3: #7D8B9A;
+    --grid: #263646; --grid-2: #1C2A38; --line: #2B3B4C; --actual: #6EA2FF; --target: #E3EAF1;
+    --ok: #4CC79A; --warn: #E0A84A; --stop: #F0384F; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 var(--sans); }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--paper); display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 16px; font-weight: 650; margin: 0 12px 0 0; letter-spacing: -0.01em; }
+.tabs { display: flex; gap: 2px; }
+.tabs button { background: none; border: 0; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.status { margin-left: auto; margin-right: 8px; display: flex; gap: 14px; align-items: center; color: var(--ink-2); flex-wrap: wrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--ink-3); vertical-align: 1px; }
+.dot.on { background: var(--ok); } .dot.fly { background: var(--actual); } .dot.bad { background: var(--stop); }
+
+main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; padding: 16px 20px 20px; }
+aside { display: flex; flex-direction: column; gap: 16px; }
+section.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+section.box h2 { font-size: 13px; font-weight: 650; margin: 0 0 10px; }
+label.f { display: block; color: var(--ink-2); font-size: 12px; margin: 10px 0 4px; }
+select, input[type=number] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; border-right: 1px solid var(--line); background: var(--paper); padding: 7px 4px; cursor: pointer; font-size: 13px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.radios label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+.radios small { display: block; color: var(--ink-3); }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.btn { flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--actual); border-color: var(--actual); color: #fff; font-weight: 600; }
+.hint { color: var(--ink-3); font-size: 12px; margin: 8px 0 0; }
+.msg { font-size: 12px; margin: 8px 0 0; color: var(--ink-2); min-height: 1em; }
+.msg.err { color: var(--stop); }
+.safety { display: flex; gap: 10px; align-items: stretch; }
+.estop { background: var(--stop); color: var(--stop-ink); border: 0; border-radius: 10px; padding: 12px 22px; font-size: 17px; font-weight: 750; cursor: pointer; }
+.estop small { font-size: 12px; font-weight: 600; opacity: .85; margin-left: 6px; padding: 1px 6px; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; vertical-align: 2px; }
+.land { padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--ink); background: transparent; font-weight: 650; cursor: pointer; }
+.land:disabled { opacity: .4; cursor: not-allowed; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mapwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.maphead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.phase { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.phase.idle { color: var(--ink-3); font-weight: 600; }
+canvas { display: block; width: 100%; }
+#map { aspect-ratio: 1 / 1; margin-top: 8px; }
+.legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--actual); vertical-align: 3px; margin-right: 5px; }
+.legend i.t { border-top: 2px dashed var(--target); }
+.charts { display: grid; gap: 10px; }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 6px; }
+.chart .ch { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+.chart canvas { height: 92px; }
+.readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ro { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.ro span { display: block; font-size: 12px; color: var(--ink-2); }
+.ro b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.log { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.log h2 { font-size: 13px; margin: 0 0 6px; }
+#log { height: 150px; overflow: auto; font: 12px/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; margin: 0; }
+#log .e { color: var(--stop); } #log .r { color: var(--ok); }
+
+#flights { padding: 16px 20px 20px; display: none; }
+.ftable { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ftable th, .ftable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ftable th { color: var(--ink-2); font-weight: 600; }
+.ftable tr.sel td { background: var(--grid-2); }
+.ftable tbody tr { cursor: pointer; }
+.badge { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; }
+.badge.completed { color: var(--ok); } .badge.failed, .badge.aborted { color: var(--stop); } .badge.running, .badge.initialized { color: var(--warn); }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 16px; align-items: start; }
+.stats { display: flex; gap: 20px; flex-wrap: wrap; margin: 6px 0 4px; }
+.stats div span { display: block; color: var(--ink-2); font-size: 12px; }
+.stats b { font-family: var(--mono); font-size: 16px; }
+.empty { color: var(--ink-3); padding: 18px 0; }
+a { color: var(--actual); }
+
+@media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; padding: 12px; } .detail { grid-template-columns: 1fr; } header { padding: 10px 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Crazyflie testbed</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="fly">Fly</button>
+    <button role="tab" aria-selected="false" data-tab="flights">Past flights</button>
+  </nav>
+  <div class="status">
+    <span id="st-link"><span class="dot"></span>Not connected</span>
+    <span id="st-bat" class="num" hidden></span>
+    <span id="st-flight"></span>
+  </div>
+  <div class="safety" role="group" aria-label="Safety">
+    <button class="land" id="land" disabled>Land now</button>
+    <button class="estop" id="estop">Emergency stop <small>Esc</small></button>
+  </div>
+</header>
+
+<main id="fly">
+  <aside>
+    <section class="box" aria-labelledby="h-link">
+      <h2 id="h-link">1. Drone</h2>
+      <div class="seg" role="group" aria-label="Where to fly">
+        <button data-backend="demo" aria-pressed="true">Demo</button>
+        <button data-backend="sim" aria-pressed="false">Simulator</button>
+        <button data-backend="cpp" aria-pressed="false">Real drone</button>
+      </div>
+      <p class="hint" id="be-hint"></p>
+      <div class="row" id="cs2-row" hidden>
+        <button class="btn" id="cs2-start">Start Crazyswarm2</button>
+        <button class="btn" id="cs2-stop">Stop</button>
+      </div>
+      <label class="f" id="viewer-row" hidden><input type="checkbox" id="viewer"> Show the MuJoCo 3D window</label>
+      <div class="row">
+        <button class="btn primary" id="connect">Connect</button>
+        <button class="btn" id="disconnect" disabled>Disconnect</button>
+      </div>
+      <button class="btn" id="demo-reset" hidden style="margin-top:8px;width:100%">Put the demo drone back on the ground</button>
+      <p class="msg" id="link-msg" role="status"></p>
+    </section>
+
+    <section class="box" aria-labelledby="h-flight">
+      <h2 id="h-flight">2. Flight</h2>
+      <label class="f" for="controller">Controller</label>
+      <select id="controller"></select>
+      <p class="hint" id="ctrl-hint"></p>
+      <label class="f">Flight path</label>
+      <div class="radios" id="refs"></div>
+      <label class="f" for="hover">Hover thrust (0 to 1)</label>
+      <input type="number" id="hover" min="0.05" max="0.95" step="0.001">
+      <div class="row">
+        <button class="btn" id="check">Check controller</button>
+        <button class="btn primary" id="fly-btn" disabled>Fly</button>
+      </div>
+      <p class="msg" id="fly-msg" role="status"></p>
+    </section>
+
+  </aside>
+
+  <div style="display:grid; gap:16px; min-width:0">
+    <div class="stage">
+      <div class="mapwrap">
+        <div class="maphead">
+          <div class="phase idle" id="phase">On the ground</div>
+          <div class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></div>
+        </div>
+        <canvas id="map" aria-label="Top-down flight map"></canvas>
+      </div>
+      <div style="display:grid; gap:10px; min-width:0">
+        <div class="readouts">
+          <div class="ro"><span>Height</span><b id="ro-z">–</b></div>
+          <div class="ro"><span>Distance to target</span><b id="ro-err">–</b></div>
+          <div class="ro"><span>Tilt</span><b id="ro-tilt">–</b></div>
+          <div class="ro"><span>Thrust</span><b id="ro-thr">–</b></div>
+          <div class="ro"><span>Speed</span><b id="ro-v">–</b></div>
+          <div class="ro"><span>Yaw</span><b id="ro-yaw">–</b></div>
+        </div>
+        <div class="charts">
+          <div class="chart"><div class="ch"><span>x (m)</span><span>last 20 s</span></div><canvas id="cx"></canvas></div>
+          <div class="chart"><div class="ch"><span>y (m)</span></div><canvas id="cy"></canvas></div>
+          <div class="chart"><div class="ch"><span>z, height (m)</span></div><canvas id="cz"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="log"><h2>Log</h2><pre id="log"></pre></div>
+  </div>
+</main>
+
+<div id="flights">
+  <table class="ftable">
+    <thead><tr><th>Started</th><th>Controller</th><th>Path</th><th>Where</th><th>Result</th></tr></thead>
+    <tbody id="runs"></tbody>
+  </table>
+  <div class="detail" id="detail" hidden>
+    <div class="mapwrap">
+      <div class="maphead"><div class="phase" id="d-title" style="font-size:17px"></div>
+        <div class="legend"><span><i></i>Drone</span><span><i class="t"></i>Target</span></div></div>
+      <div class="stats" id="d-stats"></div>
+      <canvas id="dmap"></canvas>
+      <p class="hint"><a id="d-csv" href="#">Download flight.csv</a>. Log folder: <span class="num" id="d-dir"></span></p>
+    </div>
+    <div class="charts">
+      <div class="chart"><div class="ch"><span>x (m)</span><span>whole flight</span></div><canvas id="dx"></canvas></div>
+      <div class="chart"><div class="ch"><span>y (m)</span></div><canvas id="dy"></canvas></div>
+      <div class="chart"><div class="ch"><span>z, height (m)</span></div><canvas id="dz"></canvas></div>
+      <div class="chart"><div class="ch"><span>thrust (0 to 1)</span></div><canvas id="dt"></canvas></div>
+    </div>
+  </div>
+  <p class="empty" id="runs-empty" hidden>No flights yet. Fly once and it shows up here.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const BACKEND_HINT = {
+  demo: 'Simple built-in drone model. Runs anywhere, no ROS needed. Good for trying the console and catching bugs.',
+  sim: 'Crazyswarm2 simulator: the drone\'s real firmware code with MuJoCo physics. Start Crazyswarm2, then connect.',
+  cpp: 'The real Crazyflie over the radio. Clear the area, plug in the Crazyradio, start Crazyswarm2, then connect.',
+};
+let opts = null, backendChoice = 'demo', since = 0, tele = null, buf = [], lastFlightStatus = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function setMsg(el, text, err) { el.textContent = text || ''; el.classList.toggle('err', !!err); }
+
+// ---------- setup ----------
+async function init() {
+  opts = await api('/api/options');
+  const sel = $('controller'); sel.innerHTML = '';
+  for (const c of opts.controllers) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.label; sel.appendChild(o); }
+  const saved = localStorageGet('controller'); if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+  $('ctrl-hint').textContent = 'Your files live in ' + opts.controllers_dir;
+  const refs = $('refs'); refs.innerHTML = '';
+  opts.references.forEach((r, i) => {
+    const [name, desc] = r.label.split(': ');
+    refs.insertAdjacentHTML('beforeend', `<label><input type="radio" name="ref" value="${r.id}" ${i === 0 ? 'checked' : ''}><span>${name}<small>${desc || ''}</small></span></label>`);
+  });
+  pickBackend(localStorageGet('backend') || 'demo');
+  poll();
+}
+function localStorageGet(k) { try { return localStorage.getItem('tb_' + k); } catch (e) { return null; } }
+function localStorageSet(k, v) { try { localStorage.setItem('tb_' + k, v); } catch (e) {} }
+
+function pickBackend(b) {
+  backendChoice = b; localStorageSet('backend', b);
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.backend === b));
+  $('be-hint').textContent = BACKEND_HINT[b];
+  $('cs2-row').hidden = b === 'demo';
+  $('viewer-row').hidden = b !== 'sim';
+  const def = opts.backends.find(x => x.id === b);
+  $('hover').value = localStorageGet('hover_' + b) || def.hover_thrust;
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  if (tele && tele.backend) { setMsg($('link-msg'), 'Disconnect first to switch.', true); return; }
+  pickBackend(b.dataset.backend);
+}));
+$('hover').addEventListener('change', () => localStorageSet('hover_' + backendChoice, $('hover').value));
+$('controller').addEventListener('change', () => localStorageSet('controller', $('controller').value));
+
+$('connect').onclick = async () => {
+  setMsg($('link-msg'), 'Connecting…');
+  try { await api('/api/connect', { backend: backendChoice }); setMsg($('link-msg'), 'Connected.'); buf = []; }
+  catch (e) { setMsg($('link-msg'), e.message, true); }
+};
+$('disconnect').onclick = async () => { try { await api('/api/disconnect', {}); setMsg($('link-msg'), 'Disconnected.'); } catch (e) { setMsg($('link-msg'), e.message, true); } };
+$('cs2-start').onclick = async () => {
+  const be = backendChoice === 'sim' ? 'sim' : 'cpp';
+  try { await api('/api/crazyswarm2/start', { backend: be, mujoco_viewer: $('viewer').checked }); setMsg($('link-msg'), 'Crazyswarm2 is starting. Wait for "Logging to /odom" in the log, then connect.'); }
+  catch (e) { setMsg($('link-msg'), e.message, true); }
+};
+$('cs2-stop').onclick = async () => { try { await api('/api/crazyswarm2/stop', {}); } catch (e) { setMsg($('link-msg'), e.message, true); } };
+$('demo-reset').onclick = async () => { try { await api('/api/demo/reset', {}); buf = []; } catch (e) { setMsg($('link-msg'), e.message, true); } };
+
+function flightBody() {
+  return { controller: $('controller').value, reference: document.querySelector('input[name=ref]:checked').value,
+           hover_thrust: parseFloat($('hover').value) };
+}
+$('check').onclick = async () => {
+  setMsg($('fly-msg'), 'Checking…');
+  try {
+    const r = await api('/api/check', flightBody()); const c = r.command;
+    setMsg($('fly-msg'), `Controller OK. At hover it commands rates ${[c.roll_rate, c.pitch_rate, c.yaw_rate].map(v => v.toFixed(2)).join(', ')} rad/s, thrust ${c.thrust.toFixed(3)}.`);
+  } catch (e) { setMsg($('fly-msg'), e.message, true); }
+};
+$('fly-btn').onclick = async () => {
+  const b = flightBody();
+  if (tele && tele.backend !== 'demo' && tele.backend !== 'sim' && !confirm('Fly the REAL drone? Clear the area and keep a hand near Esc.')) return;
+  try { buf = []; await api('/api/fly', b); setMsg($('fly-msg'), 'Flying.'); } catch (e) { setMsg($('fly-msg'), e.message, true); }
+};
+$('land').onclick = async () => { try { await api('/api/land', {}); } catch (e) { setMsg($('fly-msg'), e.message, true); } };
+async function estop() { try { await api('/api/emergency', {}); } catch (e) { setMsg($('fly-msg'), e.message, true); } }
+$('estop').onclick = estop;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); estop(); } });
+
+// ---------- telemetry ----------
+async function poll() {
+  try {
+    tele = await api('/api/telemetry?since=' + since);
+    for (const [seq, ts, line] of tele.events) {
+      since = seq;
+      const cls = /error|emergency|failed|violation|aborted/i.test(line) ? 'e' : /complete|landed|success|connected/i.test(line) ? 'r' : '';
+      const span = document.createElement('span'); if (cls) span.className = cls;
+      span.textContent = ts + '  ' + line + '\n'; $('log').appendChild(span);
+      while ($('log').childNodes.length > 400) $('log').removeChild($('log').firstChild);
+      $('log').scrollTop = $('log').scrollHeight;
+    }
+    if (tele.state) { buf.push({ t: performance.now() / 1000, p: tele.state.pos, r: tele.ref || null, s: tele.state, c: tele.cmd || null }); }
+    const tcut = performance.now() / 1000 - 20; while (buf.length && buf[0].t < tcut) buf.shift();
+    render();
+  } catch (e) { $('st-link').innerHTML = '<span class="dot bad"></span>Console not reachable'; }
+  setTimeout(poll, 100);
+}
+
+function render() {
+  const t = tele, connected = !!t.backend, flying = !!t.flying;
+  const label = connected ? opts.backends.find(b => b.id === t.backend).label : 'Not connected';
+  $('st-link').innerHTML = `<span class="dot ${flying ? 'fly' : connected ? 'on' : ''}"></span>${label}`;
+  if (t.battery_v) { $('st-bat').hidden = false; $('st-bat').textContent = t.battery_v.toFixed(2) + ' V'; } else $('st-bat').hidden = true;
+  const cs = t.crazyswarm2 || {};
+  $('cs2-start').disabled = cs.running; $('cs2-stop').disabled = !cs.running;
+  $('cs2-start').textContent = cs.running ? 'Crazyswarm2 running' : 'Start Crazyswarm2';
+  $('connect').disabled = connected; $('disconnect').disabled = !connected || flying;
+  $('fly-btn').disabled = !connected || flying; $('land').disabled = !connected;
+  $('demo-reset').hidden = t.backend !== 'demo'; $('demo-reset').disabled = flying;
+  const fl = t.flight || {};
+  $('st-flight').textContent = fl.status && fl.status !== 'idle' ? `Flight: ${fl.status}` : '';
+  if (fl.status !== lastFlightStatus) {
+    if (['completed', 'landed'].includes(fl.status)) setMsg($('fly-msg'), fl.message || 'Done.');
+    if (['failed', 'aborted'].includes(fl.status)) setMsg($('fly-msg'), fl.message, true);
+    if (lastFlightStatus !== null && ['completed', 'landed', 'failed', 'aborted'].includes(fl.status)) loadRuns();
+    lastFlightStatus = fl.status;
+  }
+  const ph = $('phase');
+  if (flying) { ph.textContent = prettyPhase(t.phase || 'Starting'); ph.classList.remove('idle'); }
+  else { ph.classList.add('idle'); ph.textContent = !connected ? 'Not connected' : t.tumbled ? 'Drone tumbled' : (t.state && t.state.pos[2] > 0.05 ? 'In the air (built-in control)' : 'On the ground'); }
+  const s = t.state;
+  if (s) {
+    $('ro-z').textContent = s.pos[2].toFixed(2) + ' m';
+    $('ro-tilt').textContent = Math.hypot(s.rpy_deg[0], s.rpy_deg[1]).toFixed(1) + '°';
+    $('ro-v').textContent = Math.hypot(...s.vel).toFixed(2) + ' m/s';
+    $('ro-yaw').textContent = s.rpy_deg[2].toFixed(0) + '°';
+    $('ro-err').textContent = t.ref ? Math.hypot(s.pos[0] - t.ref[0], s.pos[1] - t.ref[1], s.pos[2] - t.ref[2]).toFixed(2) + ' m' : '–';
+    $('ro-thr').textContent = t.cmd ? t.cmd.thrust.toFixed(3) : '–';
+  }
+  drawMap($('map'), buf.map(b => b.p), buf.filter(b => b.r).map(b => b.r), s, t.ref);
+  for (const [i, id] of [[0, 'cx'], [1, 'cy'], [2, 'cz']].map(([i, id]) => [i, id]))
+    strip($(id), buf.map(b => b.t), buf.map(b => b.p[i]), buf.map(b => b.r ? b.r[i] : null));
+}
+function prettyPhase(p) { return p.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase()); }
+
+// ---------- drawing ----------
+function fitCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight || w;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function drawMap(c, path, refPath, s, ref) {
+  const [g, w, h] = fitCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const pts = path.concat(refPath);
+  let span = 0.6;
+  for (const p of pts) span = Math.max(span, Math.abs(p[0]) + 0.15, Math.abs(p[1]) + 0.15);
+  span = Math.ceil(span * 5) / 5;
+  const sc = (Math.min(w, h) / 2 - 18) / span, cx = w / 2, cy = h / 2;
+  const toPx = (p) => [cx - p[1] * sc, cy - p[0] * sc]; // x forward = up, y left = left
+  g.lineWidth = 1;
+  for (let v = -span; v <= span + 1e-9; v += 0.1) {
+    const major = Math.abs(Math.round(v * 10) % 5) === 0;
+    g.strokeStyle = major ? css('--grid') : css('--grid-2');
+    g.beginPath(); g.moveTo(cx - v * sc, 0); g.lineTo(cx - v * sc, h); g.stroke();
+    g.beginPath(); g.moveTo(0, cy - v * sc); g.lineTo(w, cy - v * sc); g.stroke();
+  }
+  g.fillStyle = css('--ink-3'); g.font = '11px ' + css('--mono');
+  g.fillText('+x', cx + 4, 12); g.fillText('+y', 4, cy - 4); g.fillText('grid 10 cm, bold lines every 50 cm', 6, h - 6);
+  if (refPath.length > 1) {
+    g.setLineDash([5, 4]); g.strokeStyle = css('--target'); g.globalAlpha = 0.55; g.lineWidth = 1.5;
+    g.beginPath(); refPath.forEach((p, i) => { const [a, b] = toPx(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+  if (path.length > 1) {
+    g.strokeStyle = css('--actual'); g.lineWidth = 2;
+    g.beginPath(); path.forEach((p, i) => { const [a, b] = toPx(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+  }
+  if (ref) { const [a, b] = toPx(ref); g.strokeStyle = css('--target'); g.lineWidth = 1.5;
+    g.beginPath(); g.arc(a, b, 7, 0, 7); g.moveTo(a - 11, b); g.lineTo(a + 11, b); g.moveTo(a, b - 11); g.lineTo(a, b + 11); g.stroke(); }
+  if (s) {
+    const [a, b] = toPx(s.pos), yaw = s.rpy_deg[2] * Math.PI / 180;
+    g.save(); g.translate(a, b); g.rotate(-yaw);
+    g.fillStyle = css('--actual'); g.strokeStyle = css('--panel'); g.lineWidth = 2;
+    for (const [dx, dy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) { g.beginPath(); g.arc(dx, dy, 5, 0, 7); g.globalAlpha = .35; g.fill(); g.globalAlpha = 1; }
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(7, 6); g.lineTo(0, 2); g.lineTo(-7, 6); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+}
+function strip(c, ts, ys, rs, opt = {}) {
+  const [g, w, h] = fitCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const all = ys.concat(rs).filter(v => v !== null && v !== undefined && isFinite(v));
+  let lo = Math.min(...all, opt.min ?? Infinity), hi = Math.max(...all, opt.max ?? -Infinity);
+  if (!all.length) { lo = -0.5; hi = 0.5; }
+  if (hi - lo < 0.2) { const m = (hi + lo) / 2; lo = m - 0.1; hi = m + 0.1; }
+  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const t0 = opt.t0 ?? (ts.length ? ts[ts.length - 1] - 20 : 0), t1 = opt.t1 ?? (ts.length ? ts[ts.length - 1] : 20);
+  const X = (t) => 34 + (t - t0) / Math.max(1e-6, t1 - t0) * (w - 40), Y = (v) => h - 12 - (v - lo) / (hi - lo) * (h - 18);
+  g.strokeStyle = css('--grid-2'); g.fillStyle = css('--ink-3'); g.font = '10px ' + css('--mono'); g.lineWidth = 1;
+  for (const v of [lo + pad, (lo + hi) / 2, hi - pad]) { g.beginPath(); g.moveTo(34, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.fillText(v.toFixed(2), 0, Y(v) + 3); }
+  const line = (vals, color, dash) => {
+    g.setLineDash(dash || []); g.strokeStyle = color; g.lineWidth = dash ? 1.3 : 1.8; g.beginPath(); let on = false;
+    vals.forEach((v, i) => { if (v === null || v === undefined || !isFinite(v)) { on = false; return; } const x = X(ts[i]), y = Y(v); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
+    g.stroke(); g.setLineDash([]);
+  };
+  line(rs, css('--target'), [5, 4]); line(ys, css('--actual'));
+}
+
+// ---------- past flights ----------
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('fly').style.display = b.dataset.tab === 'fly' ? '' : 'none';
+  $('flights').style.display = b.dataset.tab === 'flights' ? 'block' : 'none';
+  if (b.dataset.tab === 'flights') loadRuns();
+}));
+let selectedRun = null;
+async function loadRuns() {
+  const runs = await api('/api/runs');
+  $('runs-empty').hidden = runs.length > 0;
+  $('runs').innerHTML = runs.map(r => `<tr data-name="${r.name}" class="${r.name === selectedRun ? 'sel' : ''}"><td class="num">${(r.started_at || '').replace('T', ' ').slice(0, 19)}</td><td>${r.controller || ''}</td><td>${r.reference || ''}</td><td>${(r.hardware || '').replace(/ \(.*\)$/, '')}</td><td><span class="badge ${r.status}">${r.status}</span></td></tr>`).join('');
+  document.querySelectorAll('#runs tr').forEach(tr => tr.onclick = () => showRun(tr.dataset.name));
+  if (!selectedRun && runs.length && $('flights').style.display === 'block') showRun(runs[0].name);
+}
+async function showRun(name) {
+  selectedRun = name;
+  document.querySelectorAll('#runs tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.name === name));
+  const d = await api('/api/runs/' + encodeURIComponent(name));
+  $('detail').hidden = false;
+  const m = d.metadata, st = d.stats, S = d.series;
+  $('d-title').textContent = `${m.controller_type}, ${m.reference.type}`;
+  const f = (v, u) => v === null || v === undefined ? '–' : v.toFixed(3) + u;
+  $('d-stats').innerHTML = `<div><span>Result</span><b>${m.status}</b></div><div><span>Duration</span><b>${f(st.duration_s, ' s')}</b></div><div><span>Tracking error, RMS</span><b>${f(st.rms_error_m, ' m')}</b></div><div><span>Worst error</span><b>${f(st.max_error_m, ' m')}</b></div>` + (m.termination_reason ? `<div><span>Reason</span><b style="font-size:13px">${m.termination_reason}</b></div>` : '');
+  $('d-csv').href = '/api/runs/' + encodeURIComponent(name) + '/flight.csv';
+  $('d-dir').textContent = name;
+  const pos = S.elapsed_s.map((_, i) => [S.estimated_position_x_m[i], S.estimated_position_y_m[i], S.estimated_position_z_m[i]]).filter(p => p[0] !== null);
+  const ref = S.elapsed_s.map((_, i) => [S.reference_position_x_m[i], S.reference_position_y_m[i], S.reference_position_z_m[i]]).filter(p => p[0] !== null);
+  const dm = $('dmap'); dm.style.aspectRatio = '1 / 1';
+  drawMap(dm, pos, ref, null, null);
+  const ts = S.elapsed_s, t1 = ts.length ? ts[ts.length - 1] : 1;
+  strip($('dx'), ts, S.estimated_position_x_m, S.reference_position_x_m, { t0: 0, t1 });
+  strip($('dy'), ts, S.estimated_position_y_m, S.reference_position_y_m, { t0: 0, t1 });
+  strip($('dz'), ts, S.estimated_position_z_m, S.reference_position_z_m, { t0: 0, t1 });
+  strip($('dt'), ts, S.command_thrust_normalized, ts.map(() => null), { t0: 0, t1 });
+}
+window.addEventListener('resize', () => { if (selectedRun && $('flights').style.display === 'block') showRun(selectedRun); });
+init();
+</script>
+</body>
+</html>

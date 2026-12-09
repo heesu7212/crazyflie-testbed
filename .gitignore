@@ -5,3 +5,4 @@ __pycache__/
 *.db3
 diag_log_*.csv
 logs/
+runs/

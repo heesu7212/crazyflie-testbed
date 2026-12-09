@@ -18,6 +18,14 @@
 - Emergency stop: `ros2 service call /cf231/emergency std_srvs/srv/Empty`.
   After any emergency, tumble or safety landing: power-cycle the drone and restart the server.
 
+## Chris's controller on the real drone (first flight checklist)
+
+1. Charged battery (> 3.8 V at rest), drone flat, cable clear of the propellers.
+2. Window 1: `ros2 launch crazyflie launch.py backend:=cpp mocap:=False rviz:=True teleop:=False crazyflies_yaml_file:=$HOME/testbed/testbed_rate.yaml`
+3. Check: `ros2 topic hz /cf231/odom` (~100), `ros2 topic hz /cf231/rates` (~100), `ros2 topic echo /cf231/status --once` (supervisor_info includes 1 = can be armed).
+4. Dry run: `python3 -m experiments.run_flight_crazyswarm2 --backend cpp --reference fixed-hover` (prints only).
+5. Fly: add `--execute`. Keep the emergency command ready.
+
 ## Hardware fixes found
 
 - Propellers: `55-35R` = CW, `55-35` = CCW; same type on the diagonals; ring side up.

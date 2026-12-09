@@ -33,6 +33,59 @@ class Crazyswarm2Connection:
         self._thread = threading.Thread(target=self._executor.spin, daemon=True)
         self._thread.start()
         self._clients = {}
+        self._status_lock = threading.Lock()
+        self._supervisor_info: int | None = None
+        self.battery_voltage: float | None = None
+        if backend != 'sim':  # the simulator publishes no status topic
+            from crazyflie_interfaces.msg import Status
+            self.node.create_subscription(Status, f'/{cf_name}/status', self._on_status, 10)
+
+    # ---- firmware supervisor (real drone) --------------------------------
+    # Bits of crazyflie_interfaces/Status.supervisor_info (same as cflib's supervisor).
+    SUPERVISOR_BITS = {
+        'can_be_armed': 1, 'is_armed': 2, 'auto_arm': 4, 'can_fly': 8, 'is_flying': 16,
+        'is_tumbled': 32, 'is_locked': 64, 'is_crashed': 128, 'hl_control_active': 256,
+        'hl_traj_finished': 512, 'hl_control_disabled': 1024,
+    }
+
+    def _on_status(self, msg) -> None:
+        with self._status_lock:
+            self._supervisor_info = int(msg.supervisor_info)
+            self.battery_voltage = float(msg.battery_voltage)
+
+    def supervisor_status(self) -> dict[str, bool]:
+        """Supervisor flags in the same format as the framework's cflib backend."""
+        with self._status_lock:
+            info = self._supervisor_info
+        if info is None:
+            raise RuntimeError(f'No /{self.cf_name}/status received yet. Set '
+                               'default_topics: status: frequency: 10 in crazyflies.yaml.')
+        return {name: bool(info & bit) for name, bit in self.SUPERVISOR_BITS.items()}
+
+    def request_arming(self, timeout_s: float = 1.5) -> None:
+        """Arm and wait until the firmware confirms is_armed and can_fly (like the cflib runner).
+
+        The simulator has no supervisor, so this is a no-op there."""
+        if self.backend == 'sim':
+            return
+        before = self.supervisor_status()
+        faults = [n for n in ('is_tumbled', 'is_locked', 'is_crashed') if before[n]]
+        if not before['can_be_armed'] or faults or before['hl_control_active']:
+            raise RuntimeError(f'unsafe pre-arm supervisor state: {before}; faults={faults}. '
+                               'Power-cycle the drone after a tumble or crash.')
+        self.arm(True)
+        deadline = time.monotonic() + timeout_s
+        status = before
+        while time.monotonic() < deadline:
+            time.sleep(0.05)
+            status = self.supervisor_status()
+            if status['is_armed'] and status['can_fly']:
+                print(f'[ARM] Firmware confirmed flight readiness: {status}')
+                return
+        try:
+            self.arm(False)
+        finally:
+            raise RuntimeError(f'arming not confirmed within {timeout_s} s: {status}')
 
     # ---- Crazyswarm2 flight services ------------------------------------
     def _client(self, srv_type, name: str):

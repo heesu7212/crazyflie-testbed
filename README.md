@@ -8,6 +8,19 @@ This repository holds the ROS 2 / Crazyswarm2 side of the UW–Madison Crazyflie
 testbed (Fall 2026). The controller framework itself lives in a separate repository:
 [Kl51Chris/drone-control-framework](https://github.com/Kl51Chris/drone-control-framework).
 
+## For students: the testbed console
+
+```bash
+python3 -m testbed_console          # opens http://localhost:8080
+```
+
+Write one controller file in `student_controllers/`, then fly it from the browser:
+demo drone, then Crazyswarm2 simulator, then the real drone, with the same file. The
+console shows the flight live, has emergency stop and land buttons, and keeps every
+flight's data. Guide: [STUDENTS.md](STUDENTS.md).
+
+![Testbed console](docs/img/console_fly.png)
+
 ## Architecture
 
 ![Unified architecture](docs/img/architecture_unified.svg)
@@ -34,6 +47,8 @@ Commands are body rates + total thrust on `cmd_vel_legacy`, with the firmware pa
 
 | Folder | What it is |
 | --- | --- |
+| [`testbed_console/`](testbed_console) | The student web console: pick demo, simulator or real drone; pick a controller and a path; fly; live map and plots; emergency stop and land now; past flights. Runs Chris's flight program (takeoff, path, landing check, safety, logging). Python standard library only. |
+| [`student_controllers/`](student_controllers) | Student controller files. `my_controller.py` is a commented starter template. |
 | [`sim_patch/`](sim_patch) | Fix for Crazyswarm2's simulator (crazyflie_sim 1.0.7): accepts low-level commands, publishes `odom`, uses the PID controller. Plus the angle/rate config files. |
 | [`mujoco_backend/`](mujoco_backend) | MuJoCo as the simulator's physics engine (firmware code still runs as the brain). |
 | [`framework_backend/`](framework_backend) | State provider + command adapter that connect Chris's framework to Crazyswarm2, and a script that flies his PID controller. |
@@ -54,7 +69,7 @@ python3 ~/testbed/testbed_demo.py --mode rate --scenario circle       # window 2
 ```
 
 MuJoCo physics: see [`mujoco_backend/README.md`](mujoco_backend/README.md).
-Chris's controller through Crazyswarm2: see [`framework_backend/README.md`](framework_backend/README.md).
+Chris's controller through Crazyswarm2, sim and real: see [`framework_backend/README.md`](framework_backend/README.md).
 Real drone: [`docs/real_drone.md`](docs/real_drone.md).
 
 ## Status (Dec 2026)
@@ -63,9 +78,12 @@ Real drone: [`docs/real_drone.md`](docs/real_drone.md).
 | --- | --- |
 | Demo controller, default simulator (angle + rate) | Works |
 | Chris's PID through Crazyswarm2, MuJoCo simulator, over ROS | Works (circle) |
+| Chris's full production flight (his takeoff, hover/circle, landing check), MuJoCo simulator | Works offline; ready to run over ROS |
+| Chris's full production flight on the real drone through Crazyswarm2 | Code ready (`--backend cpp`), not flown yet |
 | Real drone, onboard controller tracking our reference (`--onboard`) | Hover and circle work |
 | Real drone, our own controller via `cmd_vel_legacy` | Fails: tilts > 30° about 0.4 s after hand-over |
-| Real drone, Chris's controller through Crazyswarm2 | Not tested |
+| Console, demo drone: Chris's PID and the starter template, hover and circle, land now, emergency stop | Works (tested in a browser) |
+| Console with the Crazyswarm2 simulator or the real drone | Code ready, not run over ROS yet |
 | Motion capture | Not connected yet |
 
 Hover thrust differs between models: default simulator about 49,400 raw, MuJoCo

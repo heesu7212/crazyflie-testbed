@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crazyflie testbed</title>
+<meta name="description" content="Write one Python controller and fly it on a demo drone, in simulation and on a real Crazyflie with the same code.">
+<style>
+:root {
+  --paper: #EDF1F4; --panel: #F8FAFB; --ink: #14243A; --ink-2: #4A5A6E; --ink-3: #7B8898;
+  --grid: #CCD7DF; --grid-2: #DEE5EA; --line: #C3CED7; --actual: #1F5FD1; --stop: #D21F3C; --ok: #1E7F5C;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0F1A26; --panel: #15222F; --ink: #E3EAF1; --ink-2: #A9B6C4; --ink-3: #7D8B9A;
+    --grid: #263646; --grid-2: #1C2A38; --line: #2B3B4C; --actual: #6EA2FF; --stop: #F0384F; --ok: #4CC79A; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
+a { color: var(--actual); }
+:focus-visible { outline: 2px solid var(--actual); outline-offset: 2px; }
+code, pre { font-family: var(--mono); font-size: 14px; }
+:not(pre) > code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; line-height: 1.5; margin: 12px 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+nav.top { border-bottom: 1px solid var(--line); }
+nav.top .wrap { display: flex; align-items: center; gap: 22px; height: 56px; flex-wrap: wrap; }
+nav.top b { font-size: 16px; margin-right: auto; }
+nav.top a { color: var(--ink-2); text-decoration: none; font-size: 14px; }
+nav.top a:hover { color: var(--ink); }
+
+.hero { position: relative; padding: 56px 0 40px; overflow: hidden;
+  background-image: linear-gradient(var(--grid-2) 1px, transparent 1px), linear-gradient(90deg, var(--grid-2) 1px, transparent 1px);
+  background-size: 24px 24px; border-bottom: 1px solid var(--line); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 40px; align-items: center; }
+.hero h1 { font-size: 44px; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 18px; font-weight: 750; }
+.hero p.lead { font-size: 19px; color: var(--ink-2); margin: 0 0 24px; max-width: 34ch; }
+.path { position: relative; height: 54px; margin: 0 0 22px; }
+.path svg { width: 100%; height: 100%; overflow: visible; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 11px 18px; border-radius: 9px; text-decoration: none; font-weight: 600; border: 1.5px solid var(--ink); color: var(--ink); background: transparent; }
+.btn.primary { background: var(--actual); border-color: var(--actual); color: #fff; }
+.shot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); box-shadow: 0 18px 40px -24px rgba(20, 36, 58, .45); }
+.shot img { display: block; width: 100%; height: auto; }
+.cap { font-size: 13px; color: var(--ink-3); margin: 8px 2px 0; }
+
+section { padding: 56px 0 8px; }
+section h2 { font-size: 28px; letter-spacing: -0.015em; margin: 0 0 8px; }
+section > .wrap > p.sub { color: var(--ink-2); margin: 0 0 24px; max-width: 70ch; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: relative; }
+.step::before { counter-increment: s; content: counter(s); position: absolute; top: 14px; right: 16px; font: 600 13px var(--mono); color: var(--ink-3); }
+.step h3 { margin: 0 0 6px; font-size: 16px; }
+.step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.step .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); margin-top: 10px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.safety { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.card.red { border-color: var(--stop); }
+.card.red h3 { color: var(--stop); }
+.status td:last-child { white-space: nowrap; }
+.ok { color: var(--ok); font-weight: 600; } .no { color: var(--stop); font-weight: 600; } .open { color: var(--ink-2); font-weight: 600; }
+figure { margin: 0; }
+figure img { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+figcaption { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
+footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40px; color: var(--ink-3); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .hero .wrap, .two { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .safety { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 34px; }
+}
+@media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .wrap { padding: 0 16px; } nav.top .wrap { height: auto; padding-top: 10px; padding-bottom: 10px; } }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Site">
+  <div class="wrap">
+    <b>Crazyflie testbed</b>
+    <a href="#start">Get started</a>
+    <a href="#controller">Write a controller</a>
+    <a href="#safety">Safety</a>
+    <a href="#how">How it works</a>
+    <a href="https://github.com/heesu7212/crazyflie-testbed">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>One controller file, from simulation to a real Crazyflie.</h1>
+      <p class="lead">Write your controller in Python. Fly it on a demo drone, in the simulator, then on the real drone, without changing a line.</p>
+      <div class="path" aria-hidden="true">
+        <svg viewBox="0 0 400 54" preserveAspectRatio="none">
+          <path d="M4 44 C 80 44, 90 10, 170 12 S 300 46, 396 14" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/>
+          <path d="M4 46 C 82 47, 96 14, 172 16 S 298 50, 396 17" fill="none" stroke="var(--actual)" stroke-width="2.5"/>
+          <circle cx="4" cy="46" r="4" fill="var(--ink)"/><circle cx="200" cy="25" r="4" fill="var(--ink)"/><circle cx="396" cy="17" r="4" fill="var(--ink)"/>
+          <text x="4" y="12" font-size="12" fill="var(--ink-2)" font-family="system-ui">demo</text>
+          <text x="180" y="52" font-size="12" fill="var(--ink-2)" font-family="system-ui">simulator</text>
+          <text x="330" y="44" font-size="12" fill="var(--ink-2)" font-family="system-ui">real drone</text>
+        </svg>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn" href="https://github.com/heesu7212/crazyflie-testbed">View the code</a>
+      </div>
+    </div>
+    <figure class="shot">
+      <img src="img/console_fly.png" alt="The testbed console during a circle flight: a top-down map of the drone against its target, live x, y and height plots, and the emergency stop button.">
+    </figure>
+  </div>
+</header>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">The console is a small web app that runs on the lab computer next to the drone. You open it in your browser.</p>
+    <div class="steps">
+      <div class="step"><h3>Copy the template</h3><p>Make your own controller file from the commented starter in <code>student_controllers/</code>.</p></div>
+      <div class="step"><h3>Fly the demo drone</h3><p>A simple built-in model that runs anywhere. Catch bugs here.</p><span class="tag">no ROS needed</span></div>
+      <div class="step"><h3>Fly the simulator</h3><p>The Crazyflie's real firmware code with MuJoCo physics, through Crazyswarm2.</p><span class="tag">ROS 2 + Crazyswarm2</span></div>
+      <div class="step"><h3>Fly the real drone</h3><p>Same file, one setting changed. Only with the lab supervisor.</p><span class="tag">lab only</span></div>
+    </div>
+<pre><code>git clone https://github.com/heesu7212/crazyflie-testbed
+cd crazyflie-testbed
+cp student_controllers/my_controller.py student_controllers/your_name.py
+python3 -m testbed_console          # opens http://localhost:8080</code></pre>
+    <p class="sub">The console needs Chris's <a href="https://github.com/Kl51Chris/drone-control-framework">drone-control-framework</a> in <code>~/drone-control-framework</code> (or pass <code>--framework PATH</code>). Setup for the simulator and the real drone is in the <a href="https://github.com/heesu7212/crazyflie-testbed#readme">repository README</a>.</p>
+  </div>
+</section>
+
+<section id="controller">
+  <div class="wrap">
+    <h2>Write a controller</h2>
+    <p class="sub">Your controller follows the interface of Chris's framework. Every control step, about 50 times a second, it gets the drone's state and where the drone should be, and returns body rates and total thrust. The drone's own firmware tracks those rates.</p>
+    <div class="two">
+<pre><code>from velocity_control_framework.interfaces import BodyRateThrustCommand
+
+class MyController:
+    def __init__(self, hover_thrust):
+        self.hover_thrust = hover_thrust
+
+    def reset(self):
+        ...                      # clear integrators before each flight
+
+    def update(self, state, reference, dt):
+        ...                      # your algorithm: PID, LQR, MPC, DeePC
+        return BodyRateThrustCommand(roll_rate, pitch_rate,
+                                     yaw_rate, thrust)
+
+def make_controller(hover_thrust):
+    return MyController(hover_thrust)</code></pre>
+      <div>
+        <table>
+          <thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>state.position</code>, <code>state.velocity</code></td><td>[x, y, z] in m and m/s, world frame</td></tr>
+            <tr><td><code>state.roll</code>, <code>pitch</code>, <code>yaw</code></td><td>radians (Crazyflie's legacy pitch sign)</td></tr>
+            <tr><td><code>state.p</code>, <code>q</code>, <code>r</code></td><td>body rotation rates, rad/s</td></tr>
+            <tr><td><code>reference</code></td><td>target position, velocity and yaw right now</td></tr>
+          </tbody>
+        </table>
+        <table style="margin-top:12px">
+          <thead><tr><th>Output</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>roll, pitch, yaw rates</td><td>rad/s</td></tr>
+            <tr><td>thrust</td><td>0 to 1; <code>hover_thrust</code> holds the drone in the air</td></tr>
+          </tbody>
+        </table>
+        <p class="cap">The starter template is a cascaded PD controller with the Crazyflie sign conventions measured on the real drone. It flies hover and circle on the demo drone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="flights">
+  <div class="wrap">
+    <h2>Every flight is recorded</h2>
+    <p class="sub">Each flight uses the same program: take off from the ground with your controller, fly the path (hover or a circle), land, and check the landing. Past flights show the path, the tracking error and a CSV with every control step.</p>
+    <figure class="shot"><img src="img/console_flights.png" alt="Past flights page: a list of flights, and for one flight the path against the target circle, RMS and worst tracking error, and x, y, height and thrust over time."></figure>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <h2>Safety</h2>
+    <p class="sub">The flight program checks a safety box, the tilt, data freshness and, on the real drone, the firmware supervisor. If anything goes wrong, the flight stops.</p>
+    <div class="safety">
+      <div class="card red"><h3>Emergency stop, or the Esc key</h3><p>Motors off at once. The drone falls, so use it when something is about to hit.</p></div>
+      <div class="card"><h3>Land now</h3><p>Your controller stops, and the drone's built-in controller lands it gently.</p></div>
+      <div class="card"><h3>Real drone rules</h3><p>Fly in the simulator first, clear the area, keep a hand near Esc, and power-cycle the drone after any crash.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Your controller talks to Crazyswarm2, the open-source Crazyflie hub on ROS 2. One setting decides whether Crazyswarm2 drives the simulator or the real drone over the radio, so the code above it doesn't change. The design follows the D-FaLL system from ETH Zurich (Beuchat, Coulson, Lygeros, IFAC 2020).</p>
+    <figure><img src="img/architecture_unified.svg" alt="Architecture: the student controller exchanges state and commands with Crazyswarm2, which connects to either the simulator (firmware code plus MuJoCo) or the Crazyradio and real Crazyflie. Motion capture feeds Crazyswarm2. A web interface is planned."></figure>
+    <p class="cap">More detail: <a href="architecture.html">architecture</a>, <a href="firmware_and_units.html">firmware stages and units</a>, <a href="real_drone.html">real drone notes</a>.</p>
+  </div>
+</section>
+
+<section id="status">
+  <div class="wrap">
+    <h2>Status</h2>
+    <p class="sub">This is a research testbed in progress (Fall 2026).</p>
+    <table class="status">
+      <tbody>
+        <tr><td>Console with the demo drone: Chris's PID and the template, hover and circle, land now, emergency stop</td><td class="ok">Works</td></tr>
+        <tr><td>Chris's controller through Crazyswarm2 in the MuJoCo simulator</td><td class="ok">Works</td></tr>
+        <tr><td>Console with the Crazyswarm2 simulator and the real drone</td><td class="open">Not tested yet</td></tr>
+        <tr><td>Student controller on the real drone</td><td class="open">Not flown yet</td></tr>
+        <tr><td>Simulator matched to our Crazyflie 2.1 Brushless (mass, motor thrust)</td><td class="open">Next step</td></tr>
+        <tr><td>Motion capture</td><td class="open">Not connected yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">UW–Madison Crazyflie testbed, supervised by Jeremy Coulson. Controller framework by Chris Yang, ROS 2 / Crazyswarm2 integration and console by Hee Su. Built on <a href="https://github.com/IMRCLab/crazyswarm2">Crazyswarm2</a> (MIT) and <a href="https://github.com/google-deepmind/mujoco_menagerie">MuJoCo Menagerie</a>.</div>
+</footer>
+</body>
+</html>

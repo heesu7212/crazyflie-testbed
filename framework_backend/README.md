@@ -13,8 +13,38 @@ the patched Crazyswarm2 simulator, the real drone (cpp or cflib backend), or Cra
 | `crazyswarm2_conversions.py` | Pure unit/sign conversions (no ROS), documented and testable |
 | `test_offline_chris_pid_on_sim.py` | Offline closed-loop test without ROS: OuterLoopPID -> conversions -> patched simulator |
 | `run_chris_pid_crazyswarm2.py` | Flies Chris's PID over ROS: built-in takeoff → his controller → landing |
+| `run_flight_crazyswarm2.py` | Chris's full production flight (`experiments/run_flight.py`) with a `--backend sim/cpp/cflib` switch |
+| `test_offline_production_flight.py` | Offline test without ROS: that production flight in the patched simulator, real time |
 
-## Install into Chris's framework
+## Chris's full production flight through Crazyswarm2 (recommended)
+
+`run_flight_crazyswarm2.py` runs `experiments/run_flight.py` unchanged in substance:
+same controller and hardware gains, references (fixed hover, circle), takeoff from the
+ground by Chris's controller, safety envelope, supervisor checks, landing check and
+FlightLogger. Only the backend changes.
+
+```bash
+cp framework_backend/crazyswarm2_*.py ~/drone-control-framework/velocity_control_framework/backends/
+cp framework_backend/run_flight_crazyswarm2.py ~/drone-control-framework/experiments/
+cd ~/drone-control-framework
+deactivate 2>/dev/null                      # ROS's Python, not the .venv
+
+# window 1: Crazyswarm2 server with testbed_rate.yaml (sim or cpp)
+# simulator (MuJoCo physics):
+python3 -m experiments.run_flight_crazyswarm2 --backend sim --reference circular --equilibrium-thrust 0.663 --execute
+# real drone (hardware-tuned thrust, no override):
+python3 -m experiments.run_flight_crazyswarm2 --backend cpp --reference fixed-hover --execute
+```
+Without `--execute` it only prints the setup. Logs go to `log/` like Chris's runner.
+
+Real drone notes:
+- `testbed_rate.yaml` already has what the real drone needs: rate mode, `status` at 10 Hz
+  (arming confirmation, supervisor checks) and the `rates` topic (body rates p, q, r).
+- Arming uses Crazyswarm2's `arm` service and waits for the firmware to report
+  `is_armed` and `can_fly`, like Chris's cflib runner.
+- A safety violation calls emergency stop (motors off), the same as Chris's runner.
+
+## Simple script (built-in takeoff, then Chris's controller)
 ```bash
 cp framework_backend/crazyswarm2_*.py ~/drone-control-framework/velocity_control_framework/backends/
 cp framework_backend/run_chris_pid_crazyswarm2.py ~/drone-control-framework/
@@ -80,7 +110,15 @@ simulator's hover point, through the conversions into the patched simulator in r
 | circle r = 0.3 m, 10 s lap | 0.238 m | 0.275 m (lags with these gentle gains) |
 With the pitch sign flipped on purpose, the step diverges after 1.5 s, so the sign mapping is checked.
 
-Over ROS (Nov 23): circle in the MuJoCo simulator, takeoff to landing. Not tested yet: the real drone.
+Over ROS (Nov 23): circle in the MuJoCo simulator, takeoff to landing.
+
+Offline (Dec 2): Chris's full production flight through the same conversions, MuJoCo physics:
+| Reference | Result |
+| --- | --- |
+| fixed-hover | His takeoff from the ground, hover at 0.36 m, landing; landing check SUCCESS |
+| circular | Circle r = 0.15 m, tracking RMS 0.088 m (max 0.124 m); landing check SUCCESS |
+
+Not tested yet: `run_flight_crazyswarm2.py` over ROS, and anything on the real drone.
 
 ## Open points
 - Hover thrust differs: simulator about 49,100 raw (0.782 normalized), real cf21bl about

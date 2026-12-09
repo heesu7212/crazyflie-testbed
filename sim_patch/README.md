@@ -20,7 +20,7 @@ This patch fixes both:
 | File | Purpose |
 | --- | --- |
 | `crazyflie_server.py`, `crazyflie_sil.py` | Patched simulator files |
-| `testbed_angle.yaml`, `testbed_rate.yaml` | crazyflies.yaml + PID controller + angle/rate mode + 100 Hz odom |
+| `testbed_angle.yaml`, `testbed_rate.yaml` | crazyflies.yaml + PID controller + angle/rate mode + 100 Hz odom. `testbed_rate.yaml` also has 10 Hz status and the body-rate topic for Chris's framework on the real drone. |
 | `install.sh` | Installs the patch (originals backed up as `.orig`) and copies configs + demo to `~/testbed`. `--undo` restores. |
 
 ```bash

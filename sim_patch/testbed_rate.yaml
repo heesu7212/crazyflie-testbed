@@ -96,15 +96,12 @@ all:
         frequency: 10 # Hz
       odom:  # [testbed] position + velocity for feedback control (real drone)
         frequency: 100 # Hz
-      status:
-        frequency: 1 # Hz
-    #custom_topics:
-    #  topic_name1:
-    #    frequency: 10 # Hz
-    #    vars: ["stateEstimateZ.x", "stateEstimateZ.y", "stateEstimateZ.z", "pm.vbat"]
-    #  topic_name2:
-    #    frequency: 1 # Hz
-    #    vars: ["stabilizer.roll", "stabilizer.pitch", "stabilizer.yaw"]
+      status:  # [testbed] 10 Hz so the framework can confirm arming and watch the supervisor
+        frequency: 10 # Hz
+    custom_topics:
+      rates:  # [testbed] body rates p, q, r for the framework (real drone; odom has none)
+        frequency: 100 # Hz
+        vars: ["stateEstimateZ.rateRoll", "stateEstimateZ.ratePitch", "stateEstimateZ.rateYaw"]
   # firmware parameters for all drones (use robot_types/type_name to set per type, or
   # robots/drone_name to set per drone)
   firmware_params:
