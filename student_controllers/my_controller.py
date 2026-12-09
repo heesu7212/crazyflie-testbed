@@ -1,4 +1,4 @@
-"""Starter cascaded PD controller (template)
+"""Starter PD: cascaded PD controller (template)
 
 Copy this file, rename it, and change update(). The console lists every .py
 file in this folder; the first line of the docstring is its name in the list.

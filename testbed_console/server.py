@@ -14,7 +14,7 @@ WEB = Path(__file__).parent / 'web'
 PLOT_COLUMNS = ['elapsed_s', 'phase',
                 'estimated_position_x_m', 'estimated_position_y_m', 'estimated_position_z_m',
                 'reference_position_x_m', 'reference_position_y_m', 'reference_position_z_m',
-                'estimated_roll_rad', 'estimated_pitch_rad', 'command_thrust_normalized']
+                'estimated_roll_rad', 'estimated_pitch_rad', 'estimated_yaw_rad', 'command_thrust_normalized']
 
 
 def _float(v):
@@ -93,6 +93,13 @@ def make_handler(session, launcher):
             try:
                 if url.path in ('/', '/index.html'):
                     return self._send(200, (WEB / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+                if url.path.startswith(('/vendor/', '/app/')):
+                    f = (WEB / url.path.lstrip('/')).resolve()
+                    if WEB.resolve() not in f.parents or not f.is_file():
+                        raise FileNotFoundError(url.path)
+                    ctype = 'text/javascript' if f.suffix in ('.js', '.mjs') else (
+                        mimetypes.guess_type(f.name)[0] or 'application/octet-stream')
+                    return self._send(200, f.read_bytes(), ctype)
                 if url.path == '/api/options':
                     return self._send(200, {**session.options(), 'crazyswarm2': launcher.status()})
                 if url.path == '/api/telemetry':
@@ -101,6 +108,9 @@ def make_handler(session, launcher):
                     out['crazyswarm2'] = launcher.status()
                     out['events'] = session.events_since(since)
                     return self._send(200, out)
+                if url.path.startswith('/api/source/'):
+                    _, _, _, kind, file_id = url.path.split('/', 4)
+                    return self._send(200, session.read_source(kind, file_id))
                 if url.path == '/api/runs':
                     return self._send(200, list_runs(session.runs_dir))
                 if url.path.startswith('/api/runs/'):
@@ -130,8 +140,20 @@ def make_handler(session, launcher):
                 elif url.path == '/api/check':
                     return self._send(200, {'ok': True, 'command': session.check_controller(
                         body['controller'], float(body['hover_thrust']))})
+                elif url.path == '/api/path/preview':
+                    return self._send(200, session.preview_path(body['path'], body.get('waypoints')))
+                elif url.path == '/api/files/save':
+                    # Saved files are run as Python, so only accept them from this computer,
+                    # even when the console is opened to the network with --lan.
+                    if self.client_address[0] not in ('127.0.0.1', '::1'):
+                        return self._send(403, {'error': 'Files can only be saved from the computer '
+                                                         'running the console.'})
+                    return self._send(200, session.save_file(
+                        str(body.get('kind', 'controller')), str(body['name']), str(body['code']),
+                        bool(body.get('overwrite'))))
                 elif url.path == '/api/fly':
-                    session.fly(body['controller'], body['reference'], float(body['hover_thrust']))
+                    session.fly(body['controller'], body['path'], float(body['hover_thrust']),
+                                body.get('waypoints'))
                 elif url.path == '/api/land':
                     session.land_now()
                 elif url.path == '/api/emergency':
@@ -148,8 +170,9 @@ def make_handler(session, launcher):
                     return self._send(404, {'error': 'not found'})
                 return self._send(200, {'ok': True})
             except Exception as error:                # noqa: BLE001
-                session.log(f'Error: {type(error).__name__}: {error}')
-                return self._send(400, {'error': f'{type(error).__name__}: {error}'})
+                text = str(error) if isinstance(error, ValueError) else f'{type(error).__name__}: {error}'
+                session.log(f'Error: {text}')
+                return self._send(400, {'error': text})
 
     return Handler
 

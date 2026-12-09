@@ -16,6 +16,8 @@ def main(argv=None) -> None:
                     help="Chris's drone-control-framework folder")
     ap.add_argument('--controllers', type=Path, default=REPO / 'student_controllers',
                     help='folder with student controller files')
+    ap.add_argument('--paths', type=Path, default=REPO / 'student_paths',
+                    help='folder with path files (DURATION + path(t))')
     ap.add_argument('--runs', type=Path, default=REPO / 'runs', help='where flight logs go')
     ap.add_argument('--config', type=Path, default=home / 'testbed' / 'testbed_rate.yaml',
                     help='Crazyswarm2 crazyflies.yaml used when the console starts Crazyswarm2')
@@ -38,7 +40,7 @@ def main(argv=None) -> None:
     from .server import serve
     from .session import FlightSession
 
-    session = FlightSession(args.framework, args.controllers, args.runs, args.cf)
+    session = FlightSession(args.framework, args.controllers, args.runs, args.cf, args.paths)
     launcher = Crazyswarm2Launcher(session.log, args.config, args.mujoco_scene)
     host = '0.0.0.0' if args.lan else '127.0.0.1'
     httpd = serve(session, launcher, host, args.port)

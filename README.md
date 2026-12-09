@@ -82,7 +82,7 @@ Real drone: [`docs/real_drone.md`](docs/real_drone.md).
 | Chris's full production flight on the real drone through Crazyswarm2 | Code ready (`--backend cpp`), not flown yet |
 | Real drone, onboard controller tracking our reference (`--onboard`) | Hover and circle work |
 | Real drone, our own controller via `cmd_vel_legacy` | Fails: tilts > 30° about 0.4 s after hand-over |
-| Console, demo drone: Chris's PID and the starter template, hover and circle, land now, emergency stop | Works (tested in a browser) |
+| Console, demo drone: Chris's PID and the starter template, free paths (path files and waypoints), land now, emergency stop | Works (tested in a browser) |
 | Console with the Crazyswarm2 simulator or the real drone | Code ready, not run over ROS yet |
 | Motion capture | Not connected yet |
 

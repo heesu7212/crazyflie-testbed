@@ -10,6 +10,7 @@ python3 -m testbed_console [--framework ~/drone-control-framework] [--port 8080]
 | --- | --- | --- |
 | `--framework` | `~/drone-control-framework` | Chris's framework (controller interface, flight program, runner, logger) |
 | `--controllers` | `student_controllers/` | folder scanned for controller files |
+| `--paths` | `student_paths/` | folder scanned for path files (`DURATION` + `path(t)`) |
 | `--runs` | `runs/` | flight logs (Chris's FlightLogger format) |
 | `--config` | `~/testbed/testbed_rate.yaml` | crazyflies.yaml used by **Start Crazyswarm2** |
 | `--mujoco-scene` | `~/mujoco_menagerie/bitcraze_crazyflie_2/scene.xml` | MuJoCo model for the simulator |
@@ -28,7 +29,9 @@ use the simulator or the real drone. The demo backend needs only numpy.
 | `demo_sim.py` | Offline demo drone with the real command and sign chain |
 | `launcher.py` | Starts and stops `ros2 launch crazyflie launch.py` |
 | `server.py` | HTTP API (standard library) |
-| `web/index.html` | The page (no external libraries, works offline) |
+| `web/index.html` | The page: controls, live plots, past flights |
+| `web/app/scene3d.js` | 3D view and replay (MuJoCo-style sky and checker floor, Crazyflie-sized model) |
+| `web/vendor/` | three.js 0.160.1 and OrbitControls, bundled so the console works offline (MIT, `THREE_LICENSE`) |
 
 ## Defaults for hover thrust (normalized)
 
@@ -43,3 +46,5 @@ use the simulator or the real drone. The demo backend needs only numpy.
 The console stops the student controller, calls `notify_setpoints_stop` and the
 built-in `land`, waits until the drone is down, then cuts thrust and disarms.
 Emergency stop turns the motors off at once.
+
+`paths.py` turns a path (a file's `path(t)`, or waypoints) into the flight reference: takeoff to the path's start, the path, return above the takeoff spot, landing. It also checks the path against `LIMITS` before every flight. The flight itself is Chris's `ProductionFlightProgram` with only the reference replaced, so his safety envelope and landing check still apply.

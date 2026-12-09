@@ -116,7 +116,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40
       </div>
     </div>
     <figure class="shot">
-      <img src="img/console_fly.png" alt="The testbed console during a circle flight: a top-down map of the drone against its target, live x, y and height plots, and the emergency stop button.">
+      <img src="img/console_fly.png" alt="The testbed console during a circle flight: a 3D view of the drone over a checkered floor with its trail and target, live x, y and height plots, and the emergency stop button.">
     </figure>
   </div>
 </header>
@@ -126,7 +126,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 40
     <h2>Get started</h2>
     <p class="sub">The console is a small web app that runs on the lab computer next to the drone. You open it in your browser.</p>
     <div class="steps">
-      <div class="step"><h3>Copy the template</h3><p>Make your own controller file from the commented starter in <code>student_controllers/</code>.</p></div>
+      <div class="step"><h3>Write your controller</h3><p>Press Edit in the console and start from the commented template, or load your own .py file.</p></div>
       <div class="step"><h3>Fly the demo drone</h3><p>A simple built-in model that runs anywhere. Catch bugs here.</p><span class="tag">no ROS needed</span></div>
       <div class="step"><h3>Fly the simulator</h3><p>The Crazyflie's real firmware code with MuJoCo physics, through Crazyswarm2.</p><span class="tag">ROS 2 + Crazyswarm2</span></div>
       <div class="step"><h3>Fly the real drone</h3><p>Same file, one setting changed. Only with the lab supervisor.</p><span class="tag">lab only</span></div>
@@ -177,7 +177,7 @@ def make_controller(hover_thrust):
             <tr><td>thrust</td><td>0 to 1; <code>hover_thrust</code> holds the drone in the air</td></tr>
           </tbody>
         </table>
-        <p class="cap">The starter template is a cascaded PD controller with the Crazyflie sign conventions measured on the real drone. It flies hover and circle on the demo drone.</p>
+        <p class="cap">The starter template is a cascaded PD controller with the Crazyflie sign conventions measured on the real drone. It flies every example path on the demo drone.</p>
       </div>
     </div>
   </div>
@@ -186,8 +186,8 @@ def make_controller(hover_thrust):
 <section id="flights">
   <div class="wrap">
     <h2>Every flight is recorded</h2>
-    <p class="sub">Each flight uses the same program: take off from the ground with your controller, fly the path (hover or a circle), land, and check the landing. Past flights show the path, the tracking error and a CSV with every control step.</p>
-    <figure class="shot"><img src="img/console_flights.png" alt="Past flights page: a list of flights, and for one flight the path against the target circle, RMS and worst tracking error, and x, y, height and thrust over time."></figure>
+    <p class="sub">Each flight uses the same program: take off from the ground with your controller, fly your path (a file with <code>path(t)</code>, or waypoints typed in the console), land, and check the landing. Past flights show a 3D replay, the tracking error and a CSV with every control step.</p>
+    <figure class="shot"><img src="img/console_flights.png" alt="Past flights page: a list of flights, and for one flight a 3D replay of the path against the target circle, RMS and worst tracking error, and x, y, height and thrust over time."></figure>
   </div>
 </section>
 
@@ -218,7 +218,7 @@ def make_controller(hover_thrust):
     <p class="sub">This is a research testbed in progress (Fall 2026).</p>
     <table class="status">
       <tbody>
-        <tr><td>Console with the demo drone: Chris's PID and the template, hover and circle, land now, emergency stop</td><td class="ok">Works</td></tr>
+        <tr><td>Console with the demo drone: Chris's PID and the template, free paths (files and waypoints), land now, emergency stop</td><td class="ok">Works</td></tr>
         <tr><td>Chris's controller through Crazyswarm2 in the MuJoCo simulator</td><td class="ok">Works</td></tr>
         <tr><td>Console with the Crazyswarm2 simulator and the real drone</td><td class="open">Not tested yet</td></tr>
         <tr><td>Student controller on the real drone</td><td class="open">Not flown yet</td></tr>
@@ -230,7 +230,7 @@ def make_controller(hover_thrust):
 </section>
 
 <footer>
-  <div class="wrap">UW–Madison Crazyflie testbed, supervised by Jeremy Coulson. Controller framework by Chris Yang, ROS 2 / Crazyswarm2 integration and console by Hee Su. Built on <a href="https://github.com/IMRCLab/crazyswarm2">Crazyswarm2</a> (MIT) and <a href="https://github.com/google-deepmind/mujoco_menagerie">MuJoCo Menagerie</a>.</div>
+  <div class="wrap">UW–Madison Crazyflie testbed, supervised by Jeremy Coulson. Controller framework by Chris Yang, ROS 2 / Crazyswarm2 integration and console by Hee Su. Built on <a href="https://github.com/IMRCLab/crazyswarm2">Crazyswarm2</a> (MIT), <a href="https://github.com/google-deepmind/mujoco_menagerie">MuJoCo Menagerie</a> and <a href="https://threejs.org">three.js</a> (MIT).</div>
 </footer>
 </body>
 </html>
